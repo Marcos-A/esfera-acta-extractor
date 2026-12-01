@@ -8,3 +8,7 @@ __pycache__
 03_final_grade_summaries
 failed_uploads
 data
+# Real student actas used for local testing: never ship them in the image.
+testing_files
+# Secrets reach the container through env_file at runtime, not through the image.
+.env*
