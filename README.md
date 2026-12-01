@@ -30,6 +30,16 @@ La conversió reutilitza la lògica històrica del projecte per:
 
 Els valors literals `NA` es conserven tal com surten a l'acta. Si es marca l'opció «Deixa en blanc les qualificacions NA», aquestes cel·les queden buides.
 
+## Captures
+
+Pàgina de pujada, amb les opcions de conversió:
+
+![Pàgina de pujada amb dos PDFs seleccionats i el panell d'opcions](docs/screenshots/upload-page.png)
+
+Full `Acta` exportat (dades d'exemple). Cada MP queda emmarcat amb una vora negra, la nota del MP va en negreta, i les qualificacions pendents o suspeses es ressalten:
+
+![Full Acta exportat amb tres MP emmarcats](docs/screenshots/exported-workbook.png)
+
 ## Característiques principals
 
 ### Aplicació web

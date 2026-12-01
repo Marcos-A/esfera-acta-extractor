@@ -30,6 +30,16 @@ The conversion pipeline reuses the original project logic to:
 
 Literal `NA` values are kept as they appear in the acta. Ticking the “Deixa en blanc les qualificacions NA” option leaves those cells empty instead.
 
+## Screenshots
+
+Upload page, with the conversion options:
+
+![Upload page with two PDFs selected and the options panel](docs/screenshots/upload-page.png)
+
+Exported `Acta` worksheet (sample data). Each MP is framed by a black border, the MP grade is bold, and pending or failing grades are highlighted:
+
+![Exported Acta worksheet with three framed MPs](docs/screenshots/exported-workbook.png)
+
 ## Main features
 
 ### Web app

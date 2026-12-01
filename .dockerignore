@@ -12,3 +12,5 @@ data
 testing_files
 # Secrets reach the container through env_file at runtime, not through the image.
 .env*
+# README screenshots are documentation only.
+docs

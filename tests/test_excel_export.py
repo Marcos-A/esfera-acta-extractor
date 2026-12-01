@@ -152,3 +152,24 @@ def test_export_excel_outlines_each_mp_block(tmp_path: Path, export_case) -> Non
     assert worksheet["G2"].font.bold
     assert not worksheet["C2"].font.bold
     assert worksheet.row_dimensions[2].height == 20
+
+
+def test_student_column_width_fits_longest_name(tmp_path: Path) -> None:
+    import pandas as pd
+    from src.excel_processor import _fit_bold_column_width
+
+    short = pd.DataFrame([{"estudiant": "Pi, Ot", "MP01_CF01_1RA": 7}])
+    long_name = "Fernández-Villaverde Castellví, Maria Montserrat Àngels"
+    long = pd.DataFrame([{"estudiant": long_name, "MP01_CF01_1RA": 7}])
+    for name, frame in (("short", short), ("long", long)):
+        export_excel_with_spacing(frame, str(tmp_path / f"{name}.xlsx"), [], ["MP01"])
+
+    short_width = load_workbook(tmp_path / "short.xlsx").active.column_dimensions["B"].width
+    long_width = load_workbook(tmp_path / "long.xlsx").active.column_dimensions["B"].width
+
+    # Short names still leave room for the legend label written in the same column.
+    assert short_width == _fit_bold_column_width(["MP sense estada a l'empresa"])
+    assert long_width == _fit_bold_column_width([long_name])
+    assert long_width > short_width
+    # Wider letters need more room than the same number of narrow ones.
+    assert _fit_bold_column_width(["MMMMMMMMMM"]) > _fit_bold_column_width(["iiiiiiiiii"])

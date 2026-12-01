@@ -16,6 +16,11 @@ from typing import Optional
 
 from .perf_timing import TimingRecorder
 
+# Bold fonts name the workbook's default font explicitly: a Font without a name falls
+# back to Calibri in Excel but to a wider serif in LibreOffice, which would overflow
+# column widths measured for Calibri (see _fit_bold_column_width).
+WORKBOOK_FONT = 'Calibri'
+
 
 @lru_cache(maxsize=1)
 def _load_mp_name_lookup() -> dict[str, str]:
@@ -30,6 +35,31 @@ def _load_mp_name_lookup() -> dict[str, str]:
             if code and name and code not in lookup:
                 lookup[code] = name
     return lookup
+
+
+@lru_cache(maxsize=1)
+def _load_bold_char_widths() -> dict[str, float]:
+    """Load per-character pixel widths of Calibri Bold 11 pt, Excel's default font in bold."""
+    widths_path = Path(__file__).resolve().parent / 'data' / 'calibri_bold_11_widths.json'
+    return json.loads(widths_path.read_text(encoding='utf-8'))['widths']
+
+
+def _fit_bold_column_width(texts: list[str]) -> float:
+    """
+    Return the Excel column width that just fits the longest of ``texts`` in bold.
+
+    openpyxl cannot ask Excel to autofit, so the text is measured here instead. Excel
+    sizes columns in units of the default font's digit width (7 px for Calibri 11)
+    plus 5 px of cell padding; a few extra pixels keep the text off the border.
+    Characters missing from the table count as a wide letter so they never overflow.
+    """
+    char_widths = _load_bold_char_widths()
+    fallback = char_widths['M']
+    widest_px = max(
+        (sum(char_widths.get(char, fallback) for char in str(text)) for text in texts),
+        default=0.0,
+    )
+    return round((widest_px + 5 + 6) / 7, 2)
 
 
 def _format_mp_display_name(mp_code: str) -> str:
@@ -302,7 +332,7 @@ def _apply_row_formatting_to_sheet(
     # A light inner grid lets the darker MP block edges stand out (see _outline_mp_blocks).
     grid_side = Side(style='thin', color='A6A6A6')
     border = Border(left=grid_side, right=grid_side, top=grid_side, bottom=grid_side)
-    bold_font = Font(bold=True)
+    bold_font = Font(name=WORKBOOK_FONT, size=11, bold=True)
     center_aligned = Alignment(horizontal='center', vertical='center', wrap_text=True)
     left_aligned = Alignment(horizontal='left', vertical='center')
 
@@ -312,7 +342,6 @@ def _apply_row_formatting_to_sheet(
     alt_fill_even = PatternFill(start_color="D9EAD3", end_color="D9EAD3", fill_type="solid")
     alt_fill_odd = PatternFill(start_color="B6D7A8", end_color="B6D7A8", fill_type="solid")
 
-    student_name_width = 40
     mp_column_width = 15
     ra_column_width = 12
     standard_row_height = 20
@@ -378,8 +407,16 @@ def _apply_row_formatting_to_sheet(
 
     _outline_mp_blocks(ws, last_row, mp_codes, mp_codes_with_em_set)
 
+    legend_entries = [
+        (type_a_fill, "MP amb estada a l'empresa"),
+        (type_b_fill, "MP sense estada a l'empresa"),
+    ]
+    # Column B holds the header, every student name and the legend labels below the table.
+    column_b_texts = [cell.value for (cell,) in ws.iter_rows(min_row=1, max_row=last_row, min_col=2, max_col=2)]
+    column_b_texts += [text for _, text in legend_entries]
+
     ws.column_dimensions['A'].width = 6
-    ws.column_dimensions['B'].width = student_name_width
+    ws.column_dimensions['B'].width = _fit_bold_column_width([text for text in column_b_texts if text])
     for cell in ws[1][2:]:
         col_letter = get_column_letter(cell.column)
         value = str(cell.value).replace('\n', '').strip() if cell.value else ""
@@ -391,10 +428,7 @@ def _apply_row_formatting_to_sheet(
     legend_start_row = last_row + 2
     # The legend stays inside the sheet because exported files are often shared or
     # printed on their own, without extra documentation.
-    for offset, (fill, text) in enumerate([
-        (type_a_fill, "MP amb estada a l'empresa"),
-        (type_b_fill, "MP sense estada a l'empresa")
-    ]):
+    for offset, (fill, text) in enumerate(legend_entries):
         row = legend_start_row + offset
         ws.row_dimensions[row].height = standard_row_height
         cell1 = ws.cell(row=row, column=1)
@@ -446,7 +480,7 @@ def _outline_mp_blocks(
             last_cell = ws.cell(row=row_idx, column=last_col)
             last_cell.border = _with_sides(last_cell.border, right=block_side)
             if grade_col is not None and row_idx > 1:
-                ws.cell(row=row_idx, column=grade_col).font = Font(bold=True)
+                ws.cell(row=row_idx, column=grade_col).font = Font(name=WORKBOOK_FONT, size=11, bold=True)
 
 
 def _with_sides(border: Border, **sides: Side) -> Border:
@@ -536,9 +570,9 @@ def _apply_pending_ra_summary_formatting(ws: Worksheet, row_count: int) -> None:
         top=Side(style='thin'),
         bottom=Side(style='thin')
     )
-    bold_font = Font(bold=True)
-    header_font = Font(bold=True, color='FFFFFF')
-    shared_header_font = Font(bold=True)
+    bold_font = Font(name=WORKBOOK_FONT, size=11, bold=True)
+    header_font = Font(name=WORKBOOK_FONT, size=11, bold=True, color='FFFFFF')
+    shared_header_font = Font(name=WORKBOOK_FONT, size=11, bold=True)
     center_aligned = Alignment(horizontal='center', vertical='center', wrap_text=True)
     left_aligned = Alignment(horizontal='left', vertical='center', wrap_text=True)
     header_fill = PatternFill(start_color='1C4587', end_color='1C4587', fill_type='solid')
