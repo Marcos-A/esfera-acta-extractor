@@ -57,6 +57,7 @@ def test_single_pdf_convert_flow_succeeds_with_stubbed_converter(app_instance, c
         pdf_path: str | Path,
         output_dir: str | Path,
         include_summary_sheet: bool = False,
+        blank_na: bool = False,
     ) -> Path:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -114,8 +115,10 @@ def test_convert_passes_summary_sheet_flag_to_converter(app_instance, client, mo
         pdf_path: str | Path,
         output_dir: str | Path,
         include_summary_sheet: bool = False,
+        blank_na: bool = False,
     ) -> Path:
         called['include_summary_sheet'] = include_summary_sheet
+        called['blank_na'] = blank_na
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
         workbook_path = output_dir / 'GROUP_A.xlsx'
@@ -131,12 +134,14 @@ def test_convert_passes_summary_sheet_flag_to_converter(app_instance, client, mo
         data={
             'file': (BytesIO(b'%PDF-1.4 fake'), 'sample.pdf'),
             'include_summary_sheet': 'on',
+            'blank_na': 'on',
         },
         content_type='multipart/form-data',
     )
 
     assert response.status_code == 202
     assert called['include_summary_sheet'] is True
+    assert called['blank_na'] is True
 
 
 def test_admin_login_is_throttled_after_repeated_failures(client):
@@ -156,6 +161,7 @@ def test_upload_name_reaches_converter_and_download_keeps_unicode_name(app_insta
         pdf_path: str | Path,
         output_dir: str | Path,
         include_summary_sheet: bool = False,
+        blank_na: bool = False,
     ) -> Path:
         received["pdf_name"] = Path(pdf_path).name
         output_dir = Path(output_dir)

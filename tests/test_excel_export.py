@@ -32,12 +32,23 @@ def test_export_excel_with_spacing_creates_expected_public_safe_workbook(tmp_pat
     assert worksheet["B2"].value == "Alice Example"
     assert worksheet["F2"].value == 8.5
     assert worksheet["G2"].value == 8
-    assert worksheet["H2"].value in ("", None)
+    assert worksheet["H2"].value == "NA"
     assert worksheet["I2"].value == 4
 
     assert worksheet["B5"].value == "MP amb estada a l'empresa"
     assert worksheet["B6"].value == "MP sense estada a l'empresa"
     assert len(worksheet.conditional_formatting) >= 7
+
+
+def test_export_excel_with_spacing_can_blank_na_grades(tmp_path: Path, export_case) -> None:
+    dataframe, mp_codes_with_em, mp_codes = export_case
+    output_path = tmp_path / "blank-na.xlsx"
+
+    export_excel_with_spacing(dataframe, str(output_path), mp_codes_with_em, mp_codes, blank_na=True)
+
+    worksheet = load_workbook(output_path).active
+    assert worksheet["H2"].value in ("", None)
+    assert worksheet["D2"].value == "PDT"
 
 
 def test_export_excel_output_can_be_reopened_after_write(tmp_path: Path, export_case) -> None:

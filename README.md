@@ -28,7 +28,7 @@ La conversió reutilitza la lògica històrica del projecte per:
 - identificar alumnes, codis MP, RA i EM
 - generar un Excel amb l'estructura del directori `02_extracted_data`
 
-Els valors literals `NA` es tracten com a cel·les buides.
+Els valors literals `NA` es conserven tal com surten a l'acta. Si es marca l'opció «Deixa en blanc les qualificacions NA», aquestes cel·les queden buides.
 
 ## Característiques principals
 
@@ -39,6 +39,7 @@ Els valors literals `NA` es tracten com a cel·les buides.
 - Selecció acumulativa de fitxers des del navegador abans d'iniciar la conversió, amb el botó o arrossegant-los al requadre de pujada
 - Suport per als dos formats d'acta d'Esfer@: el clàssic (una fila per alumne) i el nou de 2026-2027 (una pàgina per alumne amb una fitxa per MP); el format es detecta automàticament i el resultat té la mateixa estructura
 - Opció per afegir un segon full `Resum` al fitxer Excel exportat
+- Opció per deixar en blanc les qualificacions `NA` (per defecte es conserven)
 - Full `Resum` amb RA pendents per alumne i columna d'observacions
 - Noms amigables de MP al `Resum` quan existeixen al catàleg intern; si no, es mostra només el codi
 - Seguiment asíncron del progrés de conversió

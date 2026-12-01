@@ -28,7 +28,7 @@ The conversion pipeline reuses the original project logic to:
 - identify students, MP codes, RA, and EM grades
 - generate an Excel workbook matching the structure historically produced in `02_extracted_data`
 
-Literal `NA` values are treated as empty cells.
+Literal `NA` values are kept as they appear in the acta. Ticking the “Deixa en blanc les qualificacions NA” option leaves those cells empty instead.
 
 ## Main features
 
@@ -39,6 +39,7 @@ Literal `NA` values are treated as empty cells.
 - Cumulative file selection in the browser before starting conversion, with the button or by dragging files onto the upload panel
 - Support for both Esfer@ acta layouts: the classic one (one row per student) and the 2026-2027 one (one page per student with a card per MP); the layout is detected automatically and the output has the same structure
 - Option to add a second `Resum` worksheet to the exported Excel file
+- Option to leave `NA` grades empty (they are kept by default)
 - `Resum` worksheet with pending RAs per student and a free-form observations column
 - Friendly MP names in `Resum` when available in the bundled catalog; otherwise the raw code is shown
 - Asynchronous conversion flow

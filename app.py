@@ -212,6 +212,7 @@ def create_app() -> Flask:
             request_type = "pdf_batch"
 
         include_summary_sheet = request.form.get("include_summary_sheet") == "on"
+        blank_na = request.form.get("blank_na") == "on"
 
         work_dir = Path(tempfile.mkdtemp(prefix=f"esfera-job-{job_id}-", dir=app.config["UPLOAD_ROOT"]))
         extracted_dir: Path | None = None
@@ -245,11 +246,11 @@ def create_app() -> Flask:
             message="Fitxer rebut. Preparant la conversió.",
             progress_current=0,
             progress_total=1,
-            metadata={"include_summary_sheet": include_summary_sheet},
+            metadata={"include_summary_sheet": include_summary_sheet, "blank_na": blank_na},
         )
         threading.Thread(
             target=_run_conversion_job,
-            args=(app, job_id, request_type, source_name, upload_path, work_dir, include_summary_sheet),
+            args=(app, job_id, request_type, source_name, upload_path, work_dir, include_summary_sheet, blank_na),
             daemon=True,
         ).start()
         return jsonify(
@@ -374,6 +375,7 @@ def _run_conversion_job(
     upload_path: Path,
     work_dir: Path,
     include_summary_sheet: bool = False,
+    blank_na: bool = False,
 ) -> None:
     """
     Run the conversion in a background thread and keep the audit trail updated.
@@ -404,6 +406,7 @@ def _run_conversion_job(
                 upload_path,
                 output_dir,
                 include_summary_sheet=include_summary_sheet,
+                blank_na=blank_na,
             )
             app.audit_store.record_file_result(
                 job_id=job_id,
@@ -464,6 +467,7 @@ def _run_conversion_job(
                     output_dir,
                     include_summary_sheet=include_summary_sheet,
                     reserved_names=reserved_names,
+                    blank_na=blank_na,
                 )
                 artifact = ConversionArtifact(
                     source_name=pdf_path.name,

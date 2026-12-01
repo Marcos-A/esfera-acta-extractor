@@ -70,10 +70,12 @@ def export_excel_with_spacing(
     mp_codes_with_em: list[str],
     mp_codes: list[str],
     include_summary_sheet: bool = False,
+    blank_na: bool = False,
 ) -> None:
     """
     Export DataFrame to Excel with specific column spacing after each MP's RAs.
     Adds a "#" column with sequential numbers at the beginning.
+    Literal 'NA' grades are kept unless ``blank_na`` asks for them to be left empty.
     """
     timings = TimingRecorder("export_excel_with_spacing")
     # MP grade columns are renamed to the short MP code, while detailed RA/EM columns
@@ -127,7 +129,8 @@ def export_excel_with_spacing(
             if mp_code in export_df.columns:
                 export_df[mp_code] = df[mp_code]
 
-        export_df = _blank_literal_na(export_df)
+        if blank_na:
+            export_df = _blank_literal_na(export_df)
         object_columns = export_df.select_dtypes(include=['object', 'string']).columns
         if len(object_columns) > 0:
             export_df[object_columns] = export_df[object_columns].fillna("")

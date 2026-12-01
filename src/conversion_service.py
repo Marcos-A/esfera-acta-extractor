@@ -51,6 +51,7 @@ def convert_pdf_to_excel(
     output_dir: str | Path,
     include_summary_sheet: bool = False,
     reserved_names: set[str] | None = None,
+    blank_na: bool = False,
 ) -> Path:
     """
     Process one Esfer@ acta PDF and write its Excel workbook.
@@ -115,6 +116,7 @@ def convert_pdf_to_excel(
             mp_codes_with_em,
             mp_codes,
             include_summary_sheet=include_summary_sheet,
+            blank_na=blank_na,
         )
     timings.log(
         pdf_path=pdf_path.name,

@@ -177,9 +177,67 @@
         display: block;
         margin-bottom: 4px;
       }
-      .option-copy span {
+      .option-copy > span {
         color: var(--muted);
         display: block;
+      }
+      .options {
+        margin: 0;
+        display: grid;
+        gap: 16px;
+      }
+      .options legend {
+        padding: 0 6px;
+        font-weight: 700;
+      }
+      .options .option-row + .option-row {
+        border-top: 1px solid var(--border);
+        padding-top: 16px;
+      }
+      .option-row {
+        cursor: pointer;
+      }
+      .option-row input[type="checkbox"] {
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .grade-chip {
+        display: inline-block;
+        min-inline-size: 2.6em;
+        padding: 1px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: white;
+        color: var(--ink);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.85rem;
+        text-align: center;
+        vertical-align: baseline;
+      }
+      .na-preview {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .na-arrow {
+        color: var(--muted);
+      }
+      /* The right-hand chip shows what the cell will contain: the NA text when the
+         option is off, an empty dashed cell when it is on. */
+      .na-result {
+        transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+      }
+      .na-result::before {
+        content: attr(data-kept);
+      }
+      #blank-na:checked ~ .option-copy .na-result {
+        border-style: dashed;
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 6%, white);
+      }
+      #blank-na:checked ~ .option-copy .na-result::before {
+        content: "\00a0";
       }
       .selected-files {
         margin: 14px 0 0;
@@ -247,7 +305,8 @@
           </p>
           <ul id="selected-files" class="selected-files" hidden></ul>
         </div>
-        <div class="panel">
+        <fieldset class="panel options">
+          <legend>Opcions</legend>
           <label class="option-row" for="include-summary-sheet">
             <input id="include-summary-sheet" name="include_summary_sheet" type="checkbox">
             <span class="option-copy">
@@ -255,7 +314,21 @@
               <span>Inclou un full extra amb els RA pendents per estudiant i una columna de comentaris en blanc.</span>
             </span>
           </label>
-        </div>
+          <label class="option-row" for="blank-na">
+            <input id="blank-na" name="blank_na" type="checkbox">
+            <span class="option-copy">
+              <strong>Deixa en blanc les qualificacions NA</strong>
+              <span>
+                Per defecte es conserva el text NA tal com surt a l'acta. Si ho marques, aquestes cel&middot;les queden buides a l'Excel.
+              </span>
+              <span class="na-preview" aria-hidden="true">
+                <span class="grade-chip">NA</span>
+                <span class="na-arrow">&rarr;</span>
+                <span class="grade-chip na-result" data-kept="NA"></span>
+              </span>
+            </span>
+          </label>
+        </fieldset>
         <button id="submit-button" type="submit">Converteix els fitxers</button>
       </form>
       <div id="status-panel" class="panel status-panel" aria-live="polite">
@@ -401,6 +474,9 @@
         const includeSummarySheet = document.getElementById("include-summary-sheet");
         if (includeSummarySheet?.checked) {
           formData.append("include_summary_sheet", "on");
+        }
+        if (document.getElementById("blank-na")?.checked) {
+          formData.append("blank_na", "on");
         }
         try {
           const response = await fetch(form.action, {
