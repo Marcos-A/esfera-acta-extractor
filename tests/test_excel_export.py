@@ -133,3 +133,22 @@ def test_pending_ra_summary_sorts_double_digit_ras_numerically(tmp_path: Path) -
     workbook = load_workbook(tmp_path / "sorted-summary.xlsx")
     summary = workbook["Resum"]
     assert summary["C2"].value == "MP01:\n- RA2\n- RA9\n- RA10"
+
+
+def test_export_excel_outlines_each_mp_block(tmp_path: Path, export_case) -> None:
+    dataframe, mp_codes_with_em, mp_codes = export_case
+    output_path = tmp_path / "blocks.xlsx"
+
+    export_excel_with_spacing(dataframe, str(output_path), mp_codes_with_em, mp_codes)
+
+    worksheet = load_workbook(output_path).active
+    # MP01 spans C (first RA) to G (MP grade); MP02 spans H to I.
+    for row in (1, 2, 3):
+        assert worksheet[f"C{row}"].border.left.style == "medium"
+        assert worksheet[f"G{row}"].border.right.style == "medium"
+        assert worksheet[f"H{row}"].border.left.style == "medium"
+        assert worksheet[f"I{row}"].border.right.style == "medium"
+        assert worksheet[f"D{row}"].border.left.style == "thin"
+    assert worksheet["G2"].font.bold
+    assert not worksheet["C2"].font.bold
+    assert worksheet.row_dimensions[2].height == 20

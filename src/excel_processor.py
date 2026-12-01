@@ -299,12 +299,9 @@ def _apply_row_formatting_to_sheet(
     last_row = ws.max_row
     ws.freeze_panes = 'C2'
 
-    border = Border(
-        left=Side(style='thin'),
-        right=Side(style='thin'),
-        top=Side(style='thin'),
-        bottom=Side(style='thin')
-    )
+    # A light inner grid lets the darker MP block edges stand out (see _outline_mp_blocks).
+    grid_side = Side(style='thin', color='A6A6A6')
+    border = Border(left=grid_side, right=grid_side, top=grid_side, bottom=grid_side)
     bold_font = Font(bold=True)
     center_aligned = Alignment(horizontal='center', vertical='center', wrap_text=True)
     left_aligned = Alignment(horizontal='left', vertical='center')
@@ -318,7 +315,7 @@ def _apply_row_formatting_to_sheet(
     student_name_width = 40
     mp_column_width = 15
     ra_column_width = 12
-    standard_row_height = 25
+    standard_row_height = 20
     mp_codes_with_em_set = set(mp_codes_with_em)
 
     header_styles: dict[int, tuple[PatternFill, Alignment, Optional[str]]] = {}
@@ -379,6 +376,8 @@ def _apply_row_formatting_to_sheet(
                 else:
                     cell.alignment = center_aligned
 
+    _outline_mp_blocks(ws, last_row, mp_codes, mp_codes_with_em_set)
+
     ws.column_dimensions['A'].width = 6
     ws.column_dimensions['B'].width = student_name_width
     for cell in ws[1][2:]:
@@ -406,6 +405,58 @@ def _apply_row_formatting_to_sheet(
             cell.border = border
             cell.font = bold_font
             cell.alignment = center_aligned if cell.column == 1 else Alignment(wrap_text=True, vertical='center')
+
+
+def _outline_mp_blocks(
+    ws: Worksheet,
+    last_row: int,
+    mp_codes: list[str],
+    mp_codes_with_em: set[str],
+) -> None:
+    """
+    Frame each module's columns so neighbouring MPs read as separate blocks.
+
+    A block runs from the module's first RA to its final MP grade column. Its outer
+    edges get a darker, heavier border, and the MP grade itself is bolded because it
+    is the figure staff look for first.
+    """
+    block_side = Side(style='medium', color='000000')
+    header_lookup = _build_header_lookup(ws)
+    column_mps: dict[int, str] = {}
+    for header, col_letter in header_lookup.items():
+        col_idx = ws[f'{col_letter}1'].column
+        if header in mp_codes:
+            column_mps[col_idx] = header
+        elif header.endswith((' CENTRE', ' EMPRESA')) and header.rsplit(' ', 1)[0] in mp_codes_with_em:
+            column_mps[col_idx] = header.rsplit(' ', 1)[0]
+        else:
+            mp_code = _get_mp_for_ra(header, mp_codes)
+            if mp_code:
+                column_mps[col_idx] = mp_code
+
+    for mp_code in mp_codes:
+        columns = [col for col, owner in column_mps.items() if owner == mp_code]
+        if not columns:
+            continue
+        first_col, last_col = min(columns), max(columns)
+        grade_col = ws[f'{header_lookup[mp_code]}1'].column if mp_code in header_lookup else None
+        for row_idx in range(1, last_row + 1):
+            first_cell = ws.cell(row=row_idx, column=first_col)
+            first_cell.border = _with_sides(first_cell.border, left=block_side)
+            last_cell = ws.cell(row=row_idx, column=last_col)
+            last_cell.border = _with_sides(last_cell.border, right=block_side)
+            if grade_col is not None and row_idx > 1:
+                ws.cell(row=row_idx, column=grade_col).font = Font(bold=True)
+
+
+def _with_sides(border: Border, **sides: Side) -> Border:
+    """Return a copy of ``border`` with the given sides replaced."""
+    return Border(
+        left=sides.get('left', border.left),
+        right=sides.get('right', border.right),
+        top=sides.get('top', border.top),
+        bottom=sides.get('bottom', border.bottom),
+    )
 
 
 def _apply_conditional_formatting_to_sheet(
