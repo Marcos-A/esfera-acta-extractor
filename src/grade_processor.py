@@ -32,23 +32,28 @@ def extract_records(
         for code, grade in entry_pattern.findall(entry_value):
             # Normalize whitespace in code
             code = re.sub(r"\s+", "", code)
-            # Keep numeric grades numeric so Excel formulas and sorting behave naturally.
-            if grade.startswith('A') and grade[1:].isdigit():
-                # 'A7' → 7
-                grade_val = int(grade[1:])
-            elif grade.isdigit():
-                # '8' → 8
-                grade_val = int(grade)
-            else:
-                # 'PDT', 'EP', 'NA', etc.
-                grade_val = grade        
             rows.append({
                 'estudiant': student_name,
                 'code': code,
-                'grade': grade_val
+                'grade': normalize_grade(grade)
             })
     df = pd.DataFrame(rows)
     return df
+
+
+def normalize_grade(grade: str) -> int | str:
+    """
+    Convert an Esfer@ grade token into the value written to Excel.
+
+    Numeric grades stay numeric so Excel formulas and sorting behave naturally:
+    'A7' -> 7 and '8' -> 8. Status markers ('PDT', 'EP', 'NA', 'PQ', 'RN', ...) and
+    missing grades ('') are kept as strings.
+    """
+    if grade.startswith('A') and grade[1:].isdigit():
+        return int(grade[1:])
+    if grade.isdigit():
+        return int(grade)
+    return grade
 
 
 def extract_mp_codes(records: pd.DataFrame) -> list[str]:

@@ -29,7 +29,7 @@ from .grade_processor import (
     find_mp_codes_with_em,
     sort_records,
 )
-from .pdf_processor import extract_group_code_and_tables
+from .pdf_processor import CARD_LAYOUT, extract_acta
 
 
 @dataclass
@@ -63,9 +63,73 @@ def convert_pdf_to_excel(
     timings = TimingRecorder("convert_pdf_to_excel")
 
     with timings.measure("extract_pdf_contents"):
-        group_code, tables = extract_group_code_and_tables(str(pdf_path))
-        output_xlsx = output_dir / f"{group_code}.xlsx"
+        acta = extract_acta(str(pdf_path))
+        output_xlsx = output_dir / f"{acta.group_code}.xlsx"
 
+    if acta.layout == CARD_LAYOUT:
+        # Card-layout actas come out of the PDF stage already as long-form records.
+        combined_records = acta.records
+        if combined_records is None or combined_records.empty:
+            raise ValueError("No grades found in the card-layout acta.")
+        mp_codes = extract_mp_codes(combined_records[combined_records["code"].str.endswith("RA")])
+        mp_codes_with_em = sorted(
+            combined_records.loc[combined_records["code"].str.endswith("EM"), "code"]
+            .str.extract(r"^([A-Za-z0-9]+)_", expand=False)
+            .unique()
+            .tolist()
+        )
+    else:
+        combined_records, mp_codes, mp_codes_with_em = _extract_classic_records(acta.tables, timings)
+
+    with timings.measure("shape_records"):
+        combined_records = sort_records(combined_records)
+        student_order = combined_records["estudiant"].drop_duplicates()
+
+        # The workbook layout expects one row per student and one column per code, so
+        # pivot the long-form records back into a wide table at the end of parsing.
+        wide = combined_records.pivot(index="estudiant", columns="code", values="grade")
+        wide = wide.reindex(student_order)
+        for col in wide.columns:
+            if col != "estudiant":
+                # Excel should receive numbers as numbers so conditional formatting works,
+                # but status markers like PDT or EP must remain as text.
+                str_series = wide[col].astype(str)
+                numeric_series = pd.to_numeric(wide[col], errors="coerce")
+                wide[col] = numeric_series.combine(
+                    str_series,
+                    lambda x, y: x if pd.notna(x) else (y if y != "nan" else ""),
+                )
+
+        wide = wide.reset_index()
+
+    with timings.measure("export_excel"):
+        export_excel_with_spacing(
+            wide,
+            str(output_xlsx),
+            mp_codes_with_em,
+            mp_codes,
+            include_summary_sheet=include_summary_sheet,
+        )
+    timings.log(
+        pdf_path=pdf_path.name,
+        output_path=output_xlsx.name,
+        layout=acta.layout,
+        page_tables=len(acta.tables),
+        student_rows=len(wide),
+        output_columns=len(wide.columns),
+    )
+    return output_xlsx
+
+
+def _extract_classic_records(
+    tables: list[pd.DataFrame],
+    timings: TimingRecorder,
+) -> tuple[pd.DataFrame, list[str], list[str]]:
+    """
+    Parse classic-layout page tables into long-form records.
+
+    Returns the records, the MP codes, and the MP codes that have EM entries.
+    """
     with timings.measure("shape_pdf_tables"):
         combined = pd.concat(tables, ignore_index=True)
         combined = normalize_headers(combined)
@@ -127,46 +191,10 @@ def convert_pdf_to_excel(
         em_records = extract_records(melted, name_col, em_entry_pattern)
         mp_records = extract_records(melted, name_col, mp_entry_pattern)
 
-    with timings.measure("shape_records"):
-        combined_records = pd.concat([ra_records, em_records, mp_records], ignore_index=True)
-        mp_codes = extract_mp_codes(ra_records)
-        mp_codes_with_em = find_mp_codes_with_em(melted, mp_codes)
-        combined_records = sort_records(combined_records)
-        student_order = combined_records["estudiant"].drop_duplicates()
-
-        # The workbook layout expects one row per student and one column per code, so
-        # pivot the long-form records back into a wide table at the end of parsing.
-        wide = combined_records.pivot(index="estudiant", columns="code", values="grade")
-        wide = wide.reindex(student_order)
-        for col in wide.columns:
-            if col != "estudiant":
-                # Excel should receive numbers as numbers so conditional formatting works,
-                # but status markers like PDT or EP must remain as text.
-                str_series = wide[col].astype(str)
-                numeric_series = pd.to_numeric(wide[col], errors="coerce")
-                wide[col] = numeric_series.combine(
-                    str_series,
-                    lambda x, y: x if pd.notna(x) else (y if y != "nan" else ""),
-                )
-
-        wide = wide.reset_index()
-
-    with timings.measure("export_excel"):
-        export_excel_with_spacing(
-            wide,
-            str(output_xlsx),
-            mp_codes_with_em,
-            mp_codes,
-            include_summary_sheet=include_summary_sheet,
-        )
-    timings.log(
-        pdf_path=pdf_path.name,
-        output_path=output_xlsx.name,
-        page_tables=len(tables),
-        student_rows=len(wide),
-        output_columns=len(wide.columns),
-    )
-    return output_xlsx
+    combined_records = pd.concat([ra_records, em_records, mp_records], ignore_index=True)
+    mp_codes = extract_mp_codes(ra_records)
+    mp_codes_with_em = find_mp_codes_with_em(melted, mp_codes)
+    return combined_records, mp_codes, mp_codes_with_em
 
 
 def convert_pdf_collection(

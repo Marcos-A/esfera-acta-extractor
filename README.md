@@ -34,7 +34,8 @@ Els valors literals `NA` es tracten com a cel·les buides.
 
 - Interfície pública en català
 - Pujada d'un o diversos PDFs, o d'un ZIP
-- Selecció acumulativa de fitxers des del navegador abans d'iniciar la conversió
+- Selecció acumulativa de fitxers des del navegador abans d'iniciar la conversió, amb el botó o arrossegant-los al requadre de pujada
+- Suport per als dos formats d'acta d'Esfer@: el clàssic (una fila per alumne) i el nou de 2026-2027 (una pàgina per alumne amb una fitxa per MP); el format es detecta automàticament i el resultat té la mateixa estructura
 - Opció per afegir un segon full `Resum` al fitxer Excel exportat
 - Full `Resum` amb RA pendents per alumne i columna d'observacions
 - Noms amigables de MP al `Resum` quan existeixen al catàleg intern; si no, es mostra només el codi
@@ -124,7 +125,8 @@ La fidelitat real de l'extracció de PDFs d'Esfer@ continua requerint proves man
 │   ├── audit.py                          # Registre SQLite de treballs i fitxers
 │   ├── conversion_service.py             # Flux reutilitzable de conversió
 │   ├── notifier.py                       # Notificacions d'error
-│   ├── pdf_processor.py                  # Extracció de taules i metadades del PDF
+│   ├── pdf_processor.py                  # Extracció de taules i metadades del PDF; detecció del format d'acta
+│   ├── card_layout_processor.py          # Lectura del format d'acta 2026-2027 (fitxes per MP)
 │   ├── data_processor.py                 # Neteja i transformació de dades
 │   ├── grade_processor.py                # Lògica de qualificacions
 │   ├── excel_processor.py                # Generació del fitxer Excel principal i del full Resum opcional

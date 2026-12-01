@@ -216,6 +216,14 @@
         background: #efe4d2;
         color: var(--ink);
       }
+      .drop-zone {
+        transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+      }
+      .drop-zone.drag-over {
+        border: 1px dashed var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, white);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+      }
     </style>
   </head>
   <body>
@@ -226,7 +234,7 @@
         Carrega un o diversos PDFs per rebre el resultat convertit, o bé un ZIP amb diversos PDFs per rebre un ZIP amb tots els fulls convertits.
       </p>
       <form id="convert-form" action="/convert" method="post" enctype="multipart/form-data">
-        <div class="panel">
+        <div id="drop-zone" class="panel drop-zone">
           <label for="file"><strong>Fitxer PDF o ZIP</strong></label>
           <input id="file" name="file" type="file" accept=".pdf,.zip,application/pdf,application/zip" multiple>
           <div class="picker-row">
@@ -235,6 +243,7 @@
           </div>
           <p id="file-help">
             Afegeix un o m&eacute;s fitxers PDF, o b&eacute; un &uacute;nic fitxer ZIP que contingui diversos fitxers PDF.
+            Tamb&eacute; pots arrossegar-los i deixar-los anar en aquest requadre.
           </p>
           <ul id="selected-files" class="selected-files" hidden></ul>
         </div>
@@ -275,6 +284,7 @@
       const fileInput = document.getElementById("file");
       const pickerSummary = document.getElementById("picker-summary");
       const selectedFilesList = document.getElementById("selected-files");
+      const dropZone = document.getElementById("drop-zone");
       const submitButton = document.getElementById("submit-button");
       const statusPanel = document.getElementById("status-panel");
       const progressBar = document.getElementById("progress-bar");
@@ -295,24 +305,56 @@
       });
 
       fileInput.addEventListener("change", () => {
-        if (shouldResetSelectionOnNextPick) {
-          resetSelectionState();
-        }
-        clearStatusFeedback();
-        const incomingFiles = Array.from(fileInput.files);
-        if (!incomingFiles.length) {
-          return;
-        }
-
-        for (const file of incomingFiles) {
-          if (!selectedFiles.some((existingFile) => sameFile(existingFile, file))) {
-            selectedFiles.push(file);
-          }
-        }
-
-        renderSelectedFiles();
+        addFiles(Array.from(fileInput.files));
         fileInput.value = "";
       });
+
+      // Dropping files on the upload panel behaves exactly like picking them.
+      // dragenter/dragleave also fire for child elements, so a counter keeps the
+      // highlight from flickering while the pointer moves across the panel.
+      let dragDepth = 0;
+      dropZone.addEventListener("dragenter", (event) => {
+        if (!isFileDrag(event)) {
+          return;
+        }
+        event.preventDefault();
+        dragDepth += 1;
+        dropZone.classList.add("drag-over");
+      });
+      dropZone.addEventListener("dragover", (event) => {
+        if (!isFileDrag(event)) {
+          return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = submitButton.disabled ? "none" : "copy";
+      });
+      dropZone.addEventListener("dragleave", () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          dropZone.classList.remove("drag-over");
+        }
+      });
+      dropZone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        dragDepth = 0;
+        dropZone.classList.remove("drag-over");
+        if (submitButton.disabled) {
+          return;
+        }
+        addFiles(Array.from(event.dataTransfer.files));
+      });
+      // A file dropped just outside the panel would otherwise make the browser
+      // navigate away to open it.
+      for (const eventName of ["dragover", "drop"]) {
+        window.addEventListener(eventName, (event) => {
+          if (isFileDrag(event) && !dropZone.contains(event.target)) {
+            event.preventDefault();
+            if (eventName === "dragover") {
+              event.dataTransfer.dropEffect = "none";
+            }
+          }
+        });
+      }
 
       selectedFilesList.addEventListener("click", (event) => {
         const button = event.target.closest("[data-remove-index]");
@@ -503,6 +545,37 @@
         statusWarning.hidden = true;
         statusWarning.innerHTML = "";
         setProgress(0);
+      }
+
+      function addFiles(incomingFiles) {
+        if (shouldResetSelectionOnNextPick) {
+          resetSelectionState();
+        }
+        clearStatusFeedback();
+        if (!incomingFiles.length) {
+          return;
+        }
+
+        const acceptedFiles = incomingFiles.filter(isAcceptedFile);
+        for (const file of acceptedFiles) {
+          if (!selectedFiles.some((existingFile) => sameFile(existingFile, file))) {
+            selectedFiles.push(file);
+          }
+        }
+
+        renderSelectedFiles();
+        const ignoredCount = incomingFiles.length - acceptedFiles.length;
+        if (ignoredCount > 0) {
+          pickerSummary.textContent += ` S'han ignorat ${ignoredCount} fitxer(s) que no s\u00f3n PDF ni ZIP.`;
+        }
+      }
+
+      function isAcceptedFile(file) {
+        return /\.(pdf|zip)$/i.test(file.name);
+      }
+
+      function isFileDrag(event) {
+        return Array.from(event.dataTransfer?.types || []).includes("Files");
       }
 
       function renderSelectedFiles() {

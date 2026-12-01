@@ -34,7 +34,8 @@ Literal `NA` values are treated as empty cells.
 
 - Public interface in Catalan
 - PDF or ZIP upload
-- Cumulative file selection in the browser before starting conversion
+- Cumulative file selection in the browser before starting conversion, with the button or by dragging files onto the upload panel
+- Support for both Esfer@ acta layouts: the classic one (one row per student) and the 2026-2027 one (one page per student with a card per MP); the layout is detected automatically and the output has the same structure
 - Option to add a second `Resum` worksheet to the exported Excel file
 - `Resum` worksheet with pending RAs per student and a free-form observations column
 - Friendly MP names in `Resum` when available in the bundled catalog; otherwise the raw code is shown
@@ -124,7 +125,8 @@ True Esfer@ PDF parsing fidelity still requires manual checks or a private corpu
 │   ├── audit.py                          # SQLite audit logging
 │   ├── conversion_service.py             # Shared conversion workflow
 │   ├── notifier.py                       # Failure notifications
-│   ├── pdf_processor.py                  # PDF table and metadata extraction
+│   ├── pdf_processor.py                  # PDF table and metadata extraction; acta layout detection
+│   ├── card_layout_processor.py          # Parser for the 2026-2027 acta layout (MP cards)
 │   ├── data_processor.py                 # Data cleanup and transformation
 │   ├── grade_processor.py                # Grade-specific logic
 │   ├── excel_processor.py                # Main Excel generation and optional Resum worksheet
