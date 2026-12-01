@@ -92,6 +92,8 @@ Full `Acta` exportat (dades d'exemple). Cada MP queda emmarcat amb una vora negr
 
 La sortida principal és un fitxer Excel amb el mateix tipus d'estructura que el projecte ja generava al directori `02_extracted_data`.
 
+Al full `Acta`, les columnes de cada MP (els seus RA, `CENTRE`/`EMPRESA` si n'hi ha, i la nota del MP) queden emmarcades amb una vora negra sobre una quadrícula gris clar, i la nota del MP va en negreta. La columna `ESTUDIANT` s'ajusta a l'amplada del nom més llarg.
+
 Opcionalment, la web també pot afegir un segon full `Resum` dins del mateix `.xlsx`:
 
 - pestanya principal `Acta` amb l'exportació detallada

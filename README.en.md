@@ -92,6 +92,8 @@ Exported `Acta` worksheet (sample data). Each MP is framed by a black border, th
 
 The primary output is an Excel workbook matching the same kind of structure the project has historically generated in `02_extracted_data`.
 
+In the `Acta` worksheet, each MP's columns (its RAs, `CENTRE`/`EMPRESA` when present, and the MP grade) are framed by a black border over a light grey grid, and the MP grade is bold. The `ESTUDIANT` column is sized to fit the longest name.
+
 Optionally, the web app can also append a second `Resum` worksheet inside the same `.xlsx` file:
 
 - main `Acta` worksheet with the detailed export
