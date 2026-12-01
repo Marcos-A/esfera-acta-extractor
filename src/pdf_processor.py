@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 import pdfplumber
 import pandas as pd
 
+from .acta_naming import build_acta_display_name
 from .card_layout_processor import (
     extract_card_layout_records,
     extract_cycle_code,
@@ -36,6 +37,8 @@ class ActaContents:
     """
     group_code: str
     layout: str
+    # Readable name for the exported workbook; None when the header cannot be parsed.
+    display_name: str | None = None
     tables: list[pd.DataFrame] = field(default_factory=list)
     records: pd.DataFrame | None = None
 
@@ -84,6 +87,7 @@ def extract_acta(pdf_path: str, table_opts: dict | None = None) -> ActaContents:
     with pdfplumber.open(pdf_path) as pdf:
         first_page_text = (pdf.pages[0].extract_text() or "") if pdf.pages else ""
         group_code = _extract_group_code_from_text(first_page_text)
+        display_name = build_acta_display_name(first_page_text)
 
         if is_card_layout(first_page_text):
             cycle_code = extract_cycle_code(first_page_text)
@@ -93,7 +97,12 @@ def extract_acta(pdf_path: str, table_opts: dict | None = None) -> ActaContents:
             # tables are kept; the card parser ignores the ones without grades.
             pages_tables = [page.extract_tables(table_opts) for page in pdf.pages]
             records = extract_card_layout_records(pages_tables, cycle_code)
-            return ActaContents(group_code=group_code, layout=CARD_LAYOUT, records=records)
+            return ActaContents(
+                group_code=group_code,
+                layout=CARD_LAYOUT,
+                records=records,
+                display_name=display_name,
+            )
 
         tables: list[pd.DataFrame] = []
         for page in pdf.pages:
@@ -105,7 +114,12 @@ def extract_acta(pdf_path: str, table_opts: dict | None = None) -> ActaContents:
             headers, *rows = raw
             tables.append(pd.DataFrame(rows, columns=headers))
 
-    return ActaContents(group_code=group_code, layout=CLASSIC_LAYOUT, tables=tables)
+    return ActaContents(
+        group_code=group_code,
+        layout=CLASSIC_LAYOUT,
+        tables=tables,
+        display_name=display_name,
+    )
 
 
 def _extract_group_code_from_text(text: str) -> str:

@@ -3,10 +3,12 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import shutil
 import tempfile
 import threading
 import traceback
+import unicodedata
 import uuid
 import zipfile
 from datetime import datetime, timezone
@@ -195,7 +197,7 @@ def create_app() -> Flask:
         if not uploaded_files:
             abort(400, "Cal carregar almenys un fitxer PDF o ZIP.")
 
-        source_names = [secure_filename(uploaded_file.filename) or f"upload-{job_id}" for uploaded_file in uploaded_files]
+        source_names = [_safe_upload_name(uploaded_file.filename, job_id) for uploaded_file in uploaded_files]
         source_exts = [Path(source_name).suffix.lower() for source_name in source_names]
         if any(source_ext not in {".pdf", ".zip"} for source_ext in source_exts):
             abort(400, "Només s'admeten fitxers PDF i ZIP.")
@@ -439,6 +441,7 @@ def _run_conversion_job(
         app.audit_store.update_source_file_count(job_id, source_file_count)
         cleanup_path(upload_path)
         artifacts: list[ConversionArtifact] = []
+        reserved_names: set[str] = set()
 
         for index, pdf_path in enumerate(pdf_paths, start=1):
             try:
@@ -460,6 +463,7 @@ def _run_conversion_job(
                     pdf_path,
                     output_dir,
                     include_summary_sheet=include_summary_sheet,
+                    reserved_names=reserved_names,
                 )
                 artifact = ConversionArtifact(
                     source_name=pdf_path.name,
@@ -750,6 +754,28 @@ def _write_failure_log(
         )
     log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return log_path
+
+
+_UNSAFE_FILENAME_CHARS = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
+_MAX_UPLOAD_STEM_LENGTH = 150
+
+
+def _safe_upload_name(raw_name: str | None, job_id: str) -> str:
+    """
+    Keep the user's file name (accents and spaces included) while making it safe to store.
+
+    The converted workbook is named after this, so unlike ``secure_filename`` it must not
+    turn "Acta 1r ASIX.pdf" into "Acta_1r_ASIX.pdf". Directory parts, control characters
+    and characters Windows cannot store are dropped; anything left unusable falls back to
+    ``secure_filename`` and then to a generated name.
+    """
+    raw_name = unicodedata.normalize("NFC", raw_name or "")
+    name = raw_name.replace("\\", "/").rsplit("/", 1)[-1]
+    name = _UNSAFE_FILENAME_CHARS.sub("", name).strip(" .")
+    stem, suffix = Path(name).stem.strip(" ."), Path(name).suffix
+    if stem and suffix:
+        return f"{stem[:_MAX_UPLOAD_STEM_LENGTH]}{suffix}"
+    return secure_filename(raw_name) or f"upload-{job_id}"
 
 
 def _dedupe_uploaded_name(name: str, existing_names: set[str]) -> str:

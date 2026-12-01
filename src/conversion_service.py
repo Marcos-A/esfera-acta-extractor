@@ -50,9 +50,15 @@ def convert_pdf_to_excel(
     pdf_path: str | Path,
     output_dir: str | Path,
     include_summary_sheet: bool = False,
+    reserved_names: set[str] | None = None,
 ) -> Path:
     """
     Process one Esfer@ acta PDF and write its Excel workbook.
+
+    The workbook is named from the acta header (cycle, course, group and school year),
+    falling back to the PDF's own name when the header cannot be read. Pass the same
+    ``reserved_names`` set for every PDF of a batch so two actas that resolve to the
+    same name do not overwrite each other's workbook.
 
     This function owns the full parsing pipeline: table extraction, cleanup, record
     detection, reshaping, and final workbook formatting.
@@ -64,7 +70,7 @@ def convert_pdf_to_excel(
 
     with timings.measure("extract_pdf_contents"):
         acta = extract_acta(str(pdf_path))
-        output_xlsx = output_dir / f"{acta.group_code}.xlsx"
+    output_xlsx = output_dir / _workbook_name(acta.display_name or pdf_path.stem, reserved_names)
 
     if acta.layout == CARD_LAYOUT:
         # Card-layout actas come out of the PDF stage already as long-form records.
@@ -204,9 +210,10 @@ def convert_pdf_collection(
     """Convert several PDFs and return metadata for every generated workbook."""
     timings = TimingRecorder("convert_pdf_collection")
     artifacts: list[ConversionArtifact] = []
+    reserved_names: set[str] = set()
     with timings.measure("convert_each_pdf"):
         for pdf_path in pdf_paths:
-            output_path = convert_pdf_to_excel(pdf_path, output_dir)
+            output_path = convert_pdf_to_excel(pdf_path, output_dir, reserved_names=reserved_names)
             artifacts.append(
                 ConversionArtifact(
                     source_name=pdf_path.name,
@@ -284,13 +291,22 @@ def cleanup_path(path: str | Path) -> None:
         target.unlink(missing_ok=True)
 
 
-def _dedupe_name(name: str, existing_names: set[str]) -> str:
+def _workbook_name(stem: str, reserved_names: set[str] | None) -> str:
+    """Return ``<stem>.xlsx``, adding -1, -2... if the batch already produced that name."""
+    if reserved_names is None:
+        return f"{stem}.xlsx"
+    name = _dedupe_name(f"{stem}.xlsx", reserved_names, key=str.lower)
+    reserved_names.add(name.lower())
+    return name
+
+
+def _dedupe_name(name: str, existing_names: set[str], key=lambda name: name) -> str:
     """Keep archive members unique when different inputs would generate the same name."""
     candidate = name
     stem = Path(name).stem
     suffix = Path(name).suffix
     counter = 1
-    while candidate in existing_names:
+    while key(candidate) in existing_names:
         candidate = f"{stem}-{counter}{suffix}"
         counter += 1
     return candidate

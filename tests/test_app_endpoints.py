@@ -147,3 +147,42 @@ def test_admin_login_is_throttled_after_repeated_failures(client):
     blocked = client.post("/admin/login", data={"username": "admin", "password": "s3cret"})
 
     assert blocked.status_code == 429
+
+
+def test_upload_name_reaches_converter_and_download_keeps_unicode_name(app_instance, client, monkeypatch) -> None:
+    received = {}
+
+    def fake_convert_pdf_to_excel(
+        pdf_path: str | Path,
+        output_dir: str | Path,
+        include_summary_sheet: bool = False,
+    ) -> Path:
+        received["pdf_name"] = Path(pdf_path).name
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        workbook_path = output_dir / f"{Path(pdf_path).stem}.xlsx"
+        Workbook().save(workbook_path)
+        return workbook_path
+
+    monkeypatch.setattr(app_module, "convert_pdf_to_excel", fake_convert_pdf_to_excel)
+    monkeypatch.setattr(app_module.threading, "Thread", ImmediateThread)
+
+    response = client.post(
+        "/convert",
+        data={"file": (BytesIO(b"%PDF-1.4 fake"), "Acta 1r ASIX – Àlgebra.pdf")},
+        content_type="multipart/form-data",
+    )
+    job_id = response.get_json()["job_id"]
+
+    assert received["pdf_name"] == "Acta 1r ASIX – Àlgebra.pdf"
+    assert client.get(f"/convert/status/{job_id}").get_json()["returned_name"] == "Acta 1r ASIX – Àlgebra.xlsx"
+    download = client.get(f"/convert/download/{job_id}")
+    assert "filename*=UTF-8''Acta%201r%20ASIX%20%E2%80%93%20%C3%80lgebra.xlsx" in download.headers["Content-Disposition"]
+
+
+def test_safe_upload_name_strips_paths_and_unsafe_characters() -> None:
+    assert app_module._safe_upload_name("Grup Àlgebra.PDF", "job") == "Grup Àlgebra.PDF"
+    assert app_module._safe_upload_name("C:\\Users\\me\\acta.pdf", "job") == "acta.pdf"
+    assert app_module._safe_upload_name("../../etc/acta.pdf", "job") == "acta.pdf"
+    assert app_module._safe_upload_name('a<b>:"c".pdf', "job") == "abc.pdf"
+    assert app_module._safe_upload_name("   ", "job") == "upload-job"
