@@ -9,53 +9,80 @@
         --ink: #1a2a2a;
         --muted: #5d6968;
         --bg: #f4efe6;
-        --panel: #fffaf2;
+        --panel: #fffcf7;
+        --tint: #fffaf2;
         --accent: #0b6e4f;
+        --accent-2: #125f8c;
         --border: #d4c6af;
+        --hairline: #e6dccb;
         --error: #9a2f2f;
+        --gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
       }
       * { box-sizing: border-box; }
       body {
         margin: 0;
         min-height: 100vh;
         font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1.45;
         color: var(--ink);
         background:
           radial-gradient(circle at top left, rgba(217, 143, 43, 0.18), transparent 28%),
           linear-gradient(135deg, #efe4d2 0%, var(--bg) 45%, #e6f0e6 100%);
-        display: grid;
-        place-items: center;
-        padding: 24px;
+        padding: 56px 16px;
       }
       main {
-        width: min(760px, 100%);
-        background: color-mix(in srgb, var(--panel) 92%, white);
-        border: 1px solid var(--border);
-        border-radius: 24px;
-        padding: 32px;
-        box-shadow: 0 24px 80px rgba(35, 42, 41, 0.12);
-      }
-      h1 {
-        margin: 0 0 12px;
-        font-size: clamp(1.9rem, 3.6vw, 3.2rem);
-        line-height: 0.95;
-        letter-spacing: -0.04em;
-      }
-      p, li, label {
-        font-size: 1rem;
-        line-height: 1.5;
-      }
-      .lede { color: var(--muted); margin-bottom: 24px; }
-      form {
+        width: min(560px, 100%);
+        margin: 0 auto;
         display: grid;
         gap: 18px;
-        margin-top: 24px;
-      }
-      .panel {
+        background: var(--panel);
         border: 1px solid var(--border);
-        border-radius: 18px;
-        padding: 18px;
-        background: rgba(255, 255, 255, 0.62);
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: 0 18px 60px rgba(35, 42, 41, 0.10);
+      }
+      /* On phones the card fills the screen: the margin and padding around a
+         floating card left too little width for the content. */
+      @media (max-width: 600px) {
+        body { padding: 0; background: var(--panel); }
+        main {
+          gap: 16px;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          padding: 20px 16px 28px;
+        }
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo {
+        flex: none;
+        inline-size: 40px;
+        block-size: 40px;
+        border-radius: 10px;
+        background: var(--gradient);
+        display: grid;
+        place-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.375rem;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        margin: 2px 0 0;
+        font-size: 0.875rem;
+        line-height: 1.35;
+        color: var(--muted);
+      }
+      form {
+        display: grid;
+        gap: 16px;
       }
       input[type="file"] {
         position: absolute;
@@ -67,188 +94,81 @@
       button {
         appearance: none;
         border: 0;
-        border-radius: 999px;
-        padding: 14px 22px;
         font: inherit;
-        font-weight: 700;
-        color: white;
-        background: linear-gradient(135deg, var(--accent), #125f8c);
         cursor: pointer;
       }
-      button[disabled] {
+      .primary {
+        min-block-size: 48px;
+        border-radius: 999px;
+        padding: 0 22px;
+        font-weight: 700;
+        color: white;
+        background: var(--gradient);
+      }
+      .primary[disabled] {
         cursor: wait;
         opacity: 0.7;
       }
-      ul {
-        margin: 12px 0 0;
-        padding-left: 20px;
+      :is(button, .picker-button, input):focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        outline-offset: 2px;
       }
-      .badge {
-        display: inline-block;
-        margin-bottom: 16px;
-        padding: 6px 10px;
-        border-radius: 999px;
-        background: rgba(217, 143, 43, 0.12);
-        color: #8a5410;
-        font-size: 0.85rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+      /* The picker's real input is hidden, so its label shows the focus ring. */
+      #file:focus-visible + .picker-row .picker-button {
+        outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        outline-offset: 2px;
       }
-      /* Panels that follow the form (status, notice) keep the same rhythm as the form's own gap. */
-      main > .panel {
-        margin-top: 18px;
+      .drop-zone {
+        border: 1.5px dashed #c9b897;
+        border-radius: 14px;
+        padding: 12px;
+        background: var(--tint);
+        transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
       }
-      .status-panel {
-        display: none;
-      }
-      .status-panel.visible {
-        display: block;
-      }
-      .status-top {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        align-items: baseline;
-        margin-bottom: 10px;
-      }
-      .progress-track {
-        width: 100%;
-        height: 16px;
-        border-radius: 999px;
-        overflow: hidden;
-        background: #eadfcf;
-      }
-      .progress-bar {
-        width: 0%;
-        height: 100%;
-        background: linear-gradient(135deg, var(--accent), #125f8c);
-        transition: width 0.35s ease;
-      }
-      .status-message {
-        margin-top: 12px;
-        font-weight: 700;
-      }
-      .status-stage {
-        color: var(--muted);
-        margin-top: 6px;
-      }
-      .status-warning {
-        margin-top: 12px;
-        font-weight: 700;
-      }
-      .status-warning[hidden] {
-        display: none;
-      }
-      .status-warning ul {
-        margin: 8px 0;
-        padding-left: 20px;
-      }
-      .error {
-        color: var(--error);
+      .drop-zone.drag-over {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, white);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
       }
       .picker-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
+        gap: 8px 12px;
       }
       .picker-button {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
+        gap: 8px;
+        min-block-size: 44px;
+        padding: 0 16px;
         border-radius: 999px;
-        padding: 10px 16px;
+        font-size: 0.9375rem;
         font-weight: 700;
         color: white;
-        background: linear-gradient(135deg, var(--accent), #125f8c);
+        background: var(--gradient);
         cursor: pointer;
       }
       .picker-summary {
+        font-size: 0.875rem;
         color: var(--muted);
       }
-      .option-row {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-      }
-      .option-row input[type="checkbox"] {
-        inline-size: 18px;
-        block-size: 18px;
-        margin-top: 2px;
-      }
-      .option-copy strong {
-        display: block;
-        margin-bottom: 4px;
-      }
-      .option-copy > span {
-        color: var(--muted);
-        display: block;
-      }
-      .options {
-        margin: 0;
-        display: grid;
-        gap: 16px;
-      }
-      .options legend {
-        padding: 0 6px;
-        font-weight: 700;
-      }
-      .options .option-row + .option-row {
-        border-top: 1px solid var(--border);
-        padding-top: 16px;
-      }
-      .option-row {
-        cursor: pointer;
-      }
-      .option-row input[type="checkbox"] {
-        accent-color: var(--accent);
-        cursor: pointer;
-      }
-      .grade-chip {
-        display: inline-block;
-        min-inline-size: 2.6em;
-        padding: 1px 8px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: white;
-        color: var(--ink);
-        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-        font-size: 0.85rem;
-        text-align: center;
-        vertical-align: baseline;
-      }
-      .na-preview {
-        display: inline-flex !important;
-        align-items: center;
-        gap: 8px;
-        margin-top: 8px;
-      }
-      .na-arrow {
+      .file-help {
+        margin: 8px 0 0;
+        font-size: 0.8125rem;
         color: var(--muted);
       }
-      /* The right-hand chip shows what the cell will contain: the NA text when the
-         option is off, an empty dashed cell when it is on. */
-      .na-result {
-        transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
-      }
-      .na-result::before {
-        content: attr(data-kept);
-      }
-      #blank-na:checked ~ .option-copy .na-result {
-        border-style: dashed;
-        border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 6%, white);
-      }
-      #blank-na:checked ~ .option-copy .na-result::before {
-        content: "\00a0";
+      .file-help[hidden] {
+        display: none;
       }
       .selected-files {
-        margin: 14px 0 0;
+        margin: 10px 0 0;
         padding: 0;
         list-style: none;
         display: grid;
-        gap: 10px;
+        /* minmax(0, 1fr) lets a long file name shrink to its ellipsis instead of widening the page. */
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
         opacity: 1;
         transform: translateY(0);
         transition: opacity 220ms ease, transform 220ms ease;
@@ -262,97 +182,259 @@
       }
       .selected-file {
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        gap: 12px;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.82);
+        gap: 10px;
+        min-block-size: 44px;
+        padding: 0 0 0 10px;
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: white;
+      }
+      .selected-file > svg {
+        flex: none;
       }
       .selected-file-name {
-        overflow-wrap: anywhere;
+        flex: 1;
+        min-inline-size: 0;
+        font-size: 0.875rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .remove-file {
-        padding: 8px 12px;
+        flex: none;
+        inline-size: 44px;
+        block-size: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        background: none;
+        color: var(--muted);
+      }
+      .remove-file:hover {
         background: #efe4d2;
         color: var(--ink);
       }
-      .drop-zone {
-        transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+      .options {
+        margin: 0;
+        padding: 0 2px;
+        border: 0;
       }
-      .drop-zone.drag-over {
-        border: 1px dashed var(--accent);
-        background: color-mix(in srgb, var(--accent) 8%, white);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+      .options legend {
+        padding: 0;
+        margin-bottom: 2px;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .option-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 0;
+        cursor: pointer;
+      }
+      .option-row + .option-row {
+        border-top: 1px solid var(--hairline);
+      }
+      .option-row input[type="checkbox"] {
+        flex: none;
+        inline-size: 20px;
+        block-size: 20px;
+        margin: 1px 0 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .option-copy {
+        flex: 1;
+      }
+      .option-copy strong {
+        display: block;
+        font-size: 0.9375rem;
+        line-height: 1.3;
+      }
+      .option-copy > span {
+        display: block;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .na-preview {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 2px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .grade-chip {
+        display: inline-block;
+        min-inline-size: 2.4em;
+        padding: 0 6px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: white;
+        color: var(--ink);
+        font: 0.75rem/20px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        text-align: center;
+      }
+      /* The right-hand chip shows what the cell will contain: the NA text when the
+         option is off, an empty dashed cell when it is on. */
+      .na-result {
+        transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+      }
+      .na-result::before {
+        content: attr(data-kept);
+      }
+      #blank-na:checked ~ .na-preview .na-result {
+        border-style: dashed;
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 6%, white);
+      }
+      #blank-na:checked ~ .na-preview .na-result::before {
+        content: "\00a0";
+      }
+      .status-panel {
+        display: none;
+        margin-top: -4px;
+        padding: 10px 12px;
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        background: var(--tint);
+      }
+      .status-panel.visible {
+        display: block;
+      }
+      .status-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 0.875rem;
+      }
+      .status-top strong {
+        overflow-wrap: anywhere;
+      }
+      #status-percent {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+      }
+      .progress-track {
+        margin-top: 8px;
+        inline-size: 100%;
+        block-size: 8px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #eadfcf;
+      }
+      .progress-bar {
+        width: 0%;
+        height: 100%;
+        background: var(--gradient);
+        transition: width 0.35s ease;
+      }
+      .status-stage {
+        margin-top: 6px;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .status-stage:empty {
+        display: none;
+      }
+      .status-warning {
+        margin-top: 10px;
+        font-size: 0.875rem;
+        font-weight: 700;
+      }
+      .status-warning[hidden] {
+        display: none;
+      }
+      .status-warning ul {
+        margin: 6px 0;
+        padding-left: 20px;
+      }
+      .error {
+        color: var(--error);
+      }
+      .notice {
+        margin: 0;
+        display: flex;
+        gap: 8px;
+        font-size: 0.8125rem;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      .notice svg {
+        flex: none;
+        margin-top: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
       }
     </style>
   </head>
   <body>
     <main>
-      <div class="badge">Conversor Esfer@2Excel</div>
-      <h1>Carrega les actes d'Esfer@ en PDF i obtingues-les convertides a Excel.</h1>
-      <p class="lede">
-        Carrega un o diversos PDFs per rebre el resultat convertit, o bé un ZIP amb diversos PDFs per rebre un ZIP amb tots els fulls convertits.
-      </p>
+      <header>
+        <div class="logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></svg>
+        </div>
+        <div>
+          <h1>Esfer@ a Excel</h1>
+          <p class="lede">Converteix actes d'Esfer@ en PDF a fulls d'Excel.</p>
+        </div>
+      </header>
       <form id="convert-form" action="/convert" method="post" enctype="multipart/form-data">
-        <div id="drop-zone" class="panel drop-zone">
-          <label for="file"><strong>Fitxer PDF o ZIP</strong></label>
-          <input id="file" name="file" type="file" accept=".pdf,.zip,application/pdf,application/zip" multiple>
+        <div id="drop-zone" class="drop-zone">
+          <input id="file" name="file" type="file" accept=".pdf,.zip,application/pdf,application/zip" multiple aria-describedby="file-help">
           <div class="picker-row">
-            <label class="picker-button" for="file">Afegeix fitxers</label>
-            <span id="picker-summary" class="picker-summary">Cap fitxer seleccionat.</span>
+            <label class="picker-button" for="file">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Afegeix fitxers
+            </label>
+            <span id="picker-summary" class="picker-summary" aria-live="polite">o arrossega'ls aquí</span>
           </div>
-          <p id="file-help">
-            Afegeix un o m&eacute;s fitxers PDF, o b&eacute; un &uacute;nic fitxer ZIP que contingui diversos fitxers PDF.
-            Tamb&eacute; pots arrossegar-los i deixar-los anar en aquest requadre.
-          </p>
+          <p id="file-help" class="file-help">Un o més PDF, o un ZIP amb diversos PDF.</p>
           <ul id="selected-files" class="selected-files" hidden></ul>
         </div>
-        <fieldset class="panel options">
+        <fieldset class="options">
           <legend>Opcions</legend>
           <label class="option-row" for="include-summary-sheet">
             <input id="include-summary-sheet" name="include_summary_sheet" type="checkbox">
             <span class="option-copy">
-              <strong>Afegeix un segon full resum</strong>
-              <span>Inclou un full extra amb els RA pendents per estudiant i una columna de comentaris en blanc.</span>
+              <strong>Afegeix un full resum</strong>
+              <span>RA pendents per estudiant i columna de comentaris.</span>
             </span>
           </label>
           <label class="option-row" for="blank-na">
             <input id="blank-na" name="blank_na" type="checkbox">
             <span class="option-copy">
-              <strong>Deixa en blanc les qualificacions NA</strong>
-              <span>
-                Per defecte es conserva el text NA tal com surt a l'acta. Si ho marques, aquestes cel&middot;les queden buides a l'Excel.
-              </span>
-              <span class="na-preview" aria-hidden="true">
-                <span class="grade-chip">NA</span>
-                <span class="na-arrow">&rarr;</span>
-                <span class="grade-chip na-result" data-kept="NA"></span>
-              </span>
+              <strong>Deixa en blanc les NA</strong>
+              <span>Per defecte es conserva el text NA de l'acta.</span>
+            </span>
+            <span class="na-preview" aria-hidden="true">
+              <span class="grade-chip">NA</span>&rarr;<span class="grade-chip na-result" data-kept="NA"></span>
             </span>
           </label>
         </fieldset>
-        <button id="submit-button" type="submit">Converteix els fitxers</button>
+        <button id="submit-button" class="primary" type="submit">Converteix els fitxers</button>
       </form>
-      <div id="status-panel" class="panel status-panel" aria-live="polite">
+      <div id="status-panel" class="status-panel" aria-live="polite">
         <div class="status-top">
-          <strong>Progrés de la conversió</strong>
+          <strong id="status-message">Esperant per començar.</strong>
           <span id="status-percent">0%</span>
         </div>
         <div class="progress-track">
           <div id="progress-bar" class="progress-bar"></div>
         </div>
-        <div id="status-message" class="status-message">Esperant per començar.</div>
         <div id="status-stage" class="status-stage"></div>
         <div id="status-warning" class="status-warning error" hidden></div>
       </div>
-      <div class="panel">
-        <strong>Avís</strong>
-        <p>
-          Totes les dades carregades s'eliminen del servidor després de la conversió, excepte en els casos en què la conversió falla; en aquests casos, els fitxers es conserven temporalment només per a tasques de depuració.
-        </p>
-      </div>
+      <p class="notice">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span>Els fitxers s'esborren del servidor en acabar. Si la conversió falla, es guarden temporalment només per depurar-la.</span>
+      </p>
     </main>
     <script>
       // The upload page stays on a single screen and polls the server for progress,
@@ -369,6 +451,10 @@
       const statusMessage = document.getElementById("status-message");
       const statusStage = document.getElementById("status-stage");
       const statusWarning = document.getElementById("status-warning");
+      const fileHelp = document.getElementById("file-help");
+      const PDF_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9a2f2f" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/></svg>';
+      const ZIP_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a5410" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M10 6h1M10 10h1M10 14h1"/></svg>';
+      const REMOVE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
       let pollTimer = null;
       let selectedFiles = [];
@@ -468,7 +554,7 @@
         statusWarning.hidden = true;
         statusWarning.innerHTML = "";
         setProgress(0);
-        submitButton.disabled = true;
+        setBusy(true);
         shouldResetSelectionOnNextPick = false;
 
         const formData = new FormData();
@@ -493,7 +579,7 @@
           }
           pollStatus(payload.status_url, payload.download_url);
         } catch (error) {
-          submitButton.disabled = false;
+          setBusy(false);
           statusMessage.textContent = error.message;
           statusMessage.classList.add("error");
           statusStage.textContent = "";
@@ -520,7 +606,7 @@
             if (payload.status === "success" && payload.download_ready) {
               clearInterval(pollTimer);
               pollTimer = null;
-              submitButton.disabled = false;
+              setBusy(false);
               setProgress(100);
               shouldResetSelectionOnNextPick = true;
               fadeOutSelectedFiles();
@@ -534,7 +620,7 @@
             if (payload.status === "error") {
               clearInterval(pollTimer);
               pollTimer = null;
-              submitButton.disabled = false;
+              setBusy(false);
               statusMessage.textContent = payload.public_error_message || "La conversió ha fallat.";
               statusMessage.classList.add("error");
               statusStage.textContent = "";
@@ -544,7 +630,7 @@
           } catch (error) {
             clearInterval(pollTimer);
             pollTimer = null;
-            submitButton.disabled = false;
+            setBusy(false);
             statusMessage.textContent = error.message;
             statusMessage.classList.add("error");
             statusWarning.hidden = true;
@@ -646,7 +732,10 @@
         renderSelectedFiles();
         const ignoredCount = incomingFiles.length - acceptedFiles.length;
         if (ignoredCount > 0) {
-          pickerSummary.textContent += ` S'han ignorat ${ignoredCount} fitxer(s) que no s\u00f3n PDF ni ZIP.`;
+          const ignoredText = `S'han ignorat ${ignoredCount} fitxer(s) que no s\u00f3n PDF ni ZIP.`;
+          pickerSummary.textContent = selectedFiles.length
+            ? `${pickerSummary.textContent}. ${ignoredText}`
+            : ignoredText;
         }
       }
 
@@ -659,11 +748,15 @@
       }
 
       function renderSelectedFiles() {
-        pickerSummary.textContent = selectedFiles.length === 0
-          ? "Cap fitxer seleccionat."
-          : `${selectedFiles.length} fitxer(s) preparat(s) per pujar.`;
+        const count = selectedFiles.length;
+        pickerSummary.textContent = count === 0
+          ? "o arrossega'ls aquí"
+          : count === 1 ? "1 fitxer preparat" : `${count} fitxers preparats`;
+        // The format hint only matters before anything is picked; the list replaces it.
+        fileHelp.hidden = count > 0;
+        updateSubmitLabel();
 
-        if (!selectedFiles.length) {
+        if (!count) {
           selectedFilesList.hidden = true;
           selectedFilesList.innerHTML = "";
           return;
@@ -672,10 +765,29 @@
         selectedFilesList.hidden = false;
         selectedFilesList.innerHTML = selectedFiles.map((file, index) => `
           <li class="selected-file">
-            <span class="selected-file-name">${escapeHtml(file.name)}</span>
-            <button type="button" class="remove-file" data-remove-index="${index}">Elimina</button>
+            ${/\.zip$/i.test(file.name) ? ZIP_ICON : PDF_ICON}
+            <span class="selected-file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+            <button type="button" class="remove-file" data-remove-index="${index}" aria-label="Elimina ${escapeHtml(file.name)}">${REMOVE_ICON}</button>
           </li>
         `).join("");
+      }
+
+      function updateSubmitLabel() {
+        const count = selectedFiles.length;
+        if (submitButton.disabled) {
+          submitButton.textContent = "Convertint\u2026";
+        } else if (count === 1) {
+          submitButton.textContent = "Converteix el fitxer";
+        } else if (count > 1) {
+          submitButton.textContent = `Converteix ${count} fitxers`;
+        } else {
+          submitButton.textContent = "Converteix els fitxers";
+        }
+      }
+
+      function setBusy(busy) {
+        submitButton.disabled = busy;
+        updateSubmitLabel();
       }
 
       function sameFile(left, right) {
