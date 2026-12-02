@@ -2,7 +2,7 @@
 
 # Esfer@ Acta Extractor
 
-[![pytest](https://github.com/Marcos-A/esfera-acta-extractor/actions/workflows/pytest.yml/badge.svg)](https://github.com/Marcos-A/esfera-acta-extractor/actions/workflows/pytest.yml)
+[![pytest](https://github.com/Marcos-A/esfera2excel/actions/workflows/pytest.yml/badge.svg)](https://github.com/Marcos-A/esfera2excel/actions/workflows/pytest.yml)
 
 Application for converting Esfer@ PDF grade reports into Excel files. The project includes:
 
@@ -516,8 +516,8 @@ Inputs and outputs:
 Run with Docker:
 
 ```bash
-docker build -t esfera-acta-extractor .
-docker run --rm -v "$(pwd):/app" esfera-acta-extractor python esfera-acta-extractor.py
+docker build -t esfera2excel .
+docker run --rm -v "$(pwd):/app" esfera2excel python esfera-acta-extractor.py
 ```
 
 The CLI path is useful for local technical workflows and testing, but it is not the recommended deployment model.

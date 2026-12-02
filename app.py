@@ -563,7 +563,7 @@ def _run_conversion_job(
                 },
             )
             notify_failure(
-                subject=f"[esfera-acta-extractor] Partial conversion failure for {source_name}",
+                subject=f"[esfera2excel] Partial conversion failure for {source_name}",
                 body=_build_partial_failure_notification_body(
                     job_id=job_id,
                     request_type=request_type,
@@ -846,7 +846,7 @@ def _build_failure_notification(
     """Format a full-failure alert with singular/plural-aware Catalan copy."""
     if request_type == "pdf":
         return (
-            f"[esfera-acta-extractor] Conversion failed for {source_name}",
+            f"[esfera2excel] Conversion failed for {source_name}",
             (
                 "Ha fallat la conversio d'un fitxer.\n\n"
                 f"Job ID: {job_id}\n"
@@ -866,7 +866,7 @@ def _build_failure_notification(
         details_block = ""
 
     return (
-        f"[esfera-acta-extractor] Batch conversion failed for {source_name}",
+        f"[esfera2excel] Batch conversion failed for {source_name}",
         (
             "Ha fallat la conversio completa d'un lot.\n\n"
             f"Job ID: {job_id}\n"

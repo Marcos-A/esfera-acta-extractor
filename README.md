@@ -2,7 +2,7 @@
 
 # Esfer@ Acta Extractor
 
-[![pytest](https://github.com/Marcos-A/esfera-acta-extractor/actions/workflows/pytest.yml/badge.svg)](https://github.com/Marcos-A/esfera-acta-extractor/actions/workflows/pytest.yml)
+[![pytest](https://github.com/Marcos-A/esfera2excel/actions/workflows/pytest.yml/badge.svg)](https://github.com/Marcos-A/esfera2excel/actions/workflows/pytest.yml)
 
 Aplicació per convertir actes d'Esfer@ en PDF a fitxers Excel. El projecte inclou:
 
@@ -517,8 +517,8 @@ Entrades i sortides:
 Execució amb Docker:
 
 ```bash
-docker build -t esfera-acta-extractor .
-docker run --rm -v "$(pwd):/app" esfera-acta-extractor python esfera-acta-extractor.py
+docker build -t esfera2excel .
+docker run --rm -v "$(pwd):/app" esfera2excel python esfera-acta-extractor.py
 ```
 
 La via CLI és útil per a proves o ús local tècnic, però no és la via recomanada per a desplegament.
