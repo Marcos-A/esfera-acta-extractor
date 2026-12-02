@@ -339,6 +339,14 @@
         font-size: 0.8125rem;
         color: var(--muted);
       }
+      #status-message,
+      .status-stage {
+        transition: opacity 0.2s ease;
+      }
+      .status-panel.refreshing #status-message,
+      .status-panel.refreshing .status-stage {
+        opacity: 0;
+      }
       .status-stage:empty {
         display: none;
       }
@@ -457,6 +465,10 @@
       const REMOVE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
       let pollTimer = null;
+      // Delay before the "downloaded" state replaces the conversion confirmation,
+      // so there is time to read it.
+      const DOWNLOADED_MESSAGE_DELAY_MS = 3000;
+      let downloadedMessageTimer = null;
       let selectedFiles = [];
       let shouldResetSelectionOnNextPick = false;
 
@@ -544,6 +556,9 @@
         }
 
         clearInterval(pollTimer);
+        clearTimeout(downloadedMessageTimer);
+        downloadedMessageTimer = null;
+        statusPanel.classList.remove("refreshing");
         statusPanel.classList.add("visible");
         statusMessage.classList.remove("error");
         const selectedCount = selectedFiles.length;
@@ -606,14 +621,10 @@
             if (payload.status === "success" && payload.download_ready) {
               clearInterval(pollTimer);
               pollTimer = null;
-              setBusy(false);
               setProgress(100);
               shouldResetSelectionOnNextPick = true;
               fadeOutSelectedFiles();
-              // Trigger the browser download as soon as the backend marks the artifact ready.
-              window.setTimeout(() => {
-                window.location.href = downloadUrl;
-              }, 180);
+              await downloadResult(downloadUrl, payload);
               return;
             }
 
@@ -640,6 +651,77 @@
 
         await refresh();
         pollTimer = setInterval(refresh, 1000);
+      }
+
+      // Fetch the file inside the page instead of navigating to it, so the page knows
+      // when it has arrived and can confirm it (or report a failed download).
+      async function downloadResult(downloadUrl, payload) {
+        try {
+          const response = await fetch(downloadUrl);
+          if (!response.ok) {
+            throw new Error("No s'ha pogut descarregar el fitxer convertit. Torna a convertir-lo.");
+          }
+          const blob = await response.blob();
+          const fileName = payload.returned_name
+            || downloadNameFromHeader(response.headers.get("Content-Disposition"))
+            || "esfera2excel.xlsx";
+          saveBlob(blob, fileName);
+        } catch (error) {
+          setBusy(false);
+          statusMessage.textContent = error.message || "No s'ha pogut descarregar el fitxer convertit.";
+          statusMessage.classList.add("error");
+          statusStage.textContent = "";
+          return;
+        }
+
+        setBusy(false);
+        clearTimeout(downloadedMessageTimer);
+        downloadedMessageTimer = window.setTimeout(() => {
+          downloadedMessageTimer = null;
+          showDownloadedState(payload.metadata?.successful_file_count || 1);
+        }, DOWNLOADED_MESSAGE_DELAY_MS);
+      }
+
+      function downloadNameFromHeader(header) {
+        if (!header) {
+          return "";
+        }
+        const encoded = header.match(/filename\*=UTF-8''([^;]+)/i);
+        if (encoded) {
+          try {
+            return decodeURIComponent(encoded[1]);
+          } catch (error) {
+            // Fall through to the plain filename parameter.
+          }
+        }
+        const plain = header.match(/filename="?([^";]+)"?/i);
+        return plain ? plain[1] : "";
+      }
+
+      function saveBlob(blob, fileName) {
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = fileName;
+        link.hidden = true;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        // Revoking straight away can cancel the save in some browsers.
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      }
+
+      function showDownloadedState(fileCount) {
+        const single = fileCount === 1;
+        statusPanel.classList.add("refreshing");
+        downloadedMessageTimer = window.setTimeout(() => {
+          downloadedMessageTimer = null;
+          statusMessage.textContent = single ? "Fitxer descarregat." : "Fitxers descarregats.";
+          statusStage.textContent = single
+            ? "El trobaràs a la carpeta de baixades. Pots convertir-ne més quan vulguis."
+            : "Els trobaràs a la carpeta de baixades. Pots convertir-ne més quan vulguis.";
+          statusPanel.classList.remove("refreshing");
+        }, 200);
       }
 
       function setProgress(percent) {
@@ -704,6 +786,9 @@
       }
 
       function clearStatusFeedback() {
+        clearTimeout(downloadedMessageTimer);
+        downloadedMessageTimer = null;
+        statusPanel.classList.remove("refreshing");
         statusPanel.classList.remove("visible");
         statusMessage.classList.remove("error");
         statusMessage.textContent = "Esperant per començar.";
