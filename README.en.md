@@ -50,6 +50,7 @@ Exported `Acta` worksheet (sample data). Each MP is framed by a black border, th
 - Support for both Esfer@ acta layouts: the classic one (one row per student) and the 2026-2027 one (one page per student with a card per MP); the layout is detected automatically and the output has the same structure
 - Option to add a second `Resum` worksheet to the exported Excel file
 - Option to leave `NA` grades empty (they are kept by default)
+- The browser remembers the chosen options for the next visit (in that browser only)
 - `Resum` worksheet with pending RAs per student and a free-form observations column
 - Friendly MP names in `Resum` when available in the bundled catalog; otherwise the raw code is shown
 - Asynchronous conversion flow

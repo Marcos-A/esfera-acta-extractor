@@ -50,6 +50,7 @@ Full `Acta` exportat (dades d'exemple). Cada MP queda emmarcat amb una vora negr
 - Suport per als dos formats d'acta d'Esfer@: el clàssic (una fila per alumne) i el nou de 2026-2027 (una pàgina per alumne amb una fitxa per MP); el format es detecta automàticament i el resultat té la mateixa estructura
 - Opció per afegir un segon full `Resum` al fitxer Excel exportat
 - Opció per deixar en blanc les qualificacions `NA` (per defecte es conserven)
+- El navegador recorda les opcions triades per a la propera visita (només en aquell navegador)
 - Full `Resum` amb RA pendents per alumne i columna d'observacions
 - Noms amigables de MP al `Resum` quan existeixen al catàleg intern; si no, es mostra només el codi
 - Seguiment asíncron del progrés de conversió
