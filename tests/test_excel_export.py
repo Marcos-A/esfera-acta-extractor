@@ -225,3 +225,13 @@ def test_pending_ra_summary_shows_na_ras_in_red_text(tmp_path: Path) -> None:
     assert red_runs == ["- RA1", "- RA3"]
     assert summary["C3"].value == "MP01:\n- RA1"
     assert summary.row_dimensions[2].height == 16 * 7 + 8
+
+    # Excel rejects openpyxl's inline rich strings, so the red runs live in sharedStrings.xml.
+    with __import__("zipfile").ZipFile(output_path) as package:
+        resum_xml = package.read("xl/worksheets/sheet2.xml").decode()
+        shared_xml = package.read("xl/sharedStrings.xml").decode()
+        assert "sharedStrings" in package.read("[Content_Types].xml").decode()
+        assert "sharedStrings.xml" in package.read("xl/_rels/workbook.xml.rels").decode()
+    assert '<c r="C2" s="' in resum_xml and 't="s"><v>0</v></c>' in resum_xml
+    assert "<r>" not in resum_xml
+    assert shared_xml.count("<si>") == 1

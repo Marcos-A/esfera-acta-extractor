@@ -3,14 +3,18 @@ Excel processing module for generating and formatting grade reports.
 """
 
 import json
+import os
+import re
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
 from functools import lru_cache
 from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
-from openpyxl.cell.rich_text import CellRichText, TextBlock
-from openpyxl.cell.text import InlineFont
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import PatternFill, Font, Border, Side, Alignment
 from openpyxl.formatting.rule import FormulaRule
@@ -180,9 +184,13 @@ def export_excel_with_spacing(
             _apply_row_formatting_to_sheet(ws, mp_codes_with_em, mp_codes)
         with timings.measure("apply_conditional_formatting"):
             _apply_conditional_formatting_to_sheet(ws, mp_groups, mp_codes_with_em, mp_codes)
+        rich_summary_cells: dict[str, list[TextRun]] = {}
         if include_summary_sheet:
             with timings.measure("append_summary_sheet"):
-                _append_pending_ra_summary_sheet(writer, df)
+                rich_summary_cells = _append_pending_ra_summary_sheet(writer, df)
+    if rich_summary_cells:
+        with timings.measure("write_rich_summary_cells"):
+            _write_rich_text_cells(output_path, 'Resum', rich_summary_cells)
 
     timings.log(
         output_path=output_path,
@@ -210,18 +218,23 @@ def _blank_literal_na(df: pd.DataFrame) -> pd.DataFrame:
 def _append_pending_ra_summary_sheet(
     writer: pd.ExcelWriter,
     detailed_df: pd.DataFrame,
-) -> None:
-    """Append a teacher-facing worksheet listing pending RAs by student."""
+) -> dict[str, list['TextRun']]:
+    """Append a teacher-facing worksheet listing pending RAs by student.
+
+    Returns the RA PENDENTS cells that list RAs graded NA, as text runs to colour once
+    the workbook is saved (see _write_rich_text_cells).
+    """
     pending_rows = _collect_pending_ras(detailed_df)
     summary_df = _pending_ra_summary_dataframe(detailed_df, pending_rows)
     summary_df.to_excel(writer, index=False, sheet_name='Resum')
     ws = writer.sheets['Resum']
-    # RAs graded NA in the acta are written as red runs inside the RA PENDENTS cell.
-    for row_idx, pending_by_mp in enumerate(pending_rows, start=2):
-        rich_text = _format_pending_ra_rich_text(pending_by_mp)
-        if rich_text is not None:
-            ws.cell(row=row_idx, column=3).value = rich_text
     _apply_pending_ra_summary_formatting(ws, len(summary_df))
+    rich_cells: dict[str, list[TextRun]] = {}
+    for row_idx, pending_by_mp in enumerate(pending_rows, start=2):
+        runs = _pending_ra_text_runs(pending_by_mp)
+        if any(is_red for _, is_red in runs):
+            rich_cells[f'C{row_idx}'] = runs
+    return rich_cells
 
 
 def build_pending_ra_summary_dataframe(detailed_df: pd.DataFrame) -> pd.DataFrame:
@@ -320,25 +333,107 @@ def _format_pending_ra_groups(pending_by_mp: PendingRas) -> str:
     )
 
 
-def _format_pending_ra_rich_text(pending_by_mp: PendingRas) -> Optional[CellRichText]:
-    """Same text as _format_pending_ra_groups, with RAs graded NA in red; None if there are none."""
-    if not any(is_na for ras in pending_by_mp.values() for _, is_na in ras):
-        return None
-    red_font = InlineFont(rFont=WORKBOOK_FONT, sz=11, color='FFFF0000')
-    parts: list[object] = []
+# A piece of cell text and whether it is shown in red.
+TextRun = tuple[str, bool]
+
+
+def _pending_ra_text_runs(pending_by_mp: PendingRas) -> list[TextRun]:
+    """Same text as _format_pending_ra_groups, split so RAs graded NA are separate red runs."""
+    runs: list[TextRun] = []
     plain = ''
     for section_idx, (mp_label, ras) in enumerate(_pending_ra_sections(pending_by_mp)):
         plain += ('\n\n' if section_idx else '') + f'{mp_label}:'
         for ra_label, is_na in ras:
             line = f'- {ra_label}'
             if is_na:
-                parts.extend([plain + '\n', TextBlock(red_font, line)])
+                runs.extend([(plain + '\n', False), (line, True)])
                 plain = ''
             else:
                 plain += f'\n{line}'
     if plain:
-        parts.append(plain)
-    return CellRichText(*parts)
+        runs.append((plain, False))
+    return runs
+
+
+_SPREADSHEET_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+_DOC_REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+_SHARED_STRINGS_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml'
+
+
+def _rich_run_xml(text: str, is_red: bool) -> str:
+    # rPr children in the order Excel itself writes them in sharedStrings.xml.
+    color = '<color rgb="FFFF0000"/>' if is_red else ''
+    return (
+        f'<r><rPr><sz val="11"/>{color}<rFont val="{WORKBOOK_FONT}"/><family val="2"/></rPr>'
+        f'<t xml:space="preserve">{xml_escape(text)}</t></r>'
+    )
+
+
+def _write_rich_text_cells(xlsx_path: str, sheet_name: str, cells: dict[str, list[TextRun]]) -> None:
+    """Rewrite the given cells of a saved workbook as rich text in a shared-strings part.
+
+    openpyxl only writes rich text as inline strings, which Excel reports as a problem
+    with the file's content, so the coloured cells are moved into xl/sharedStrings.xml,
+    the way Excel stores rich text. The workbook must not have a shared-strings part yet:
+    openpyxl writes every string inline.
+    """
+    with zipfile.ZipFile(xlsx_path) as source:
+        parts = {info.filename: source.read(info) for info in source.infolist()}
+    if 'xl/sharedStrings.xml' in parts:
+        raise ValueError(f'{xlsx_path} already has a shared-strings part')
+
+    workbook = ET.fromstring(parts['xl/workbook.xml'])
+    sheet = next(
+        el for el in workbook.iter(f'{{{_SPREADSHEET_NS}}}sheet') if el.get('name') == sheet_name
+    )
+    rel_id = sheet.get(f'{{{_DOC_REL_NS}}}id')
+    rels = ET.fromstring(parts['xl/_rels/workbook.xml.rels'])
+    target = next(el.get('Target') for el in rels if el.get('Id') == rel_id)
+    sheet_part = target.lstrip('/') if target.startswith('/') else f'xl/{target}'
+
+    sheet_xml = parts[sheet_part].decode('utf-8')
+    shared_items: list[str] = []
+    for cell_ref, runs in cells.items():
+        pattern = re.compile(rf'<c r="{cell_ref}"([^>]*?) t="inlineStr"><is>.*?</is></c>', re.S)
+        index = len(shared_items)
+        sheet_xml, replaced = pattern.subn(
+            lambda match: f'<c r="{cell_ref}"{match.group(1)} t="s"><v>{index}</v></c>', sheet_xml
+        )
+        if replaced != 1:
+            raise ValueError(f'cell {cell_ref} of sheet {sheet_name} is not a single inline string')
+        shared_items.append('<si>' + ''.join(_rich_run_xml(text, red) for text, red in runs) + '</si>')
+    parts[sheet_part] = sheet_xml.encode('utf-8')
+
+    count = len(shared_items)
+    parts['xl/sharedStrings.xml'] = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        f'<sst xmlns="{_SPREADSHEET_NS}" count="{count}" uniqueCount="{count}">'
+        + ''.join(shared_items) + '</sst>'
+    ).encode('utf-8')
+
+    rel_ids = {el.get('Id') for el in rels}
+    new_rel_id = next(f'rId{n}' for n in range(1, len(rel_ids) + 2) if f'rId{n}' not in rel_ids)
+    rels_xml = parts['xl/_rels/workbook.xml.rels'].decode('utf-8')
+    parts['xl/_rels/workbook.xml.rels'] = rels_xml.replace(
+        '</Relationships>',
+        f'<Relationship Type="{_DOC_REL_NS}/sharedStrings" Target="sharedStrings.xml" Id="{new_rel_id}" />'
+        '</Relationships>',
+    ).encode('utf-8')
+    content_types = parts['[Content_Types].xml'].decode('utf-8')
+    parts['[Content_Types].xml'] = content_types.replace(
+        '</Types>',
+        f'<Override PartName="/xl/sharedStrings.xml" ContentType="{_SHARED_STRINGS_TYPE}" /></Types>',
+    ).encode('utf-8')
+
+    fd, tmp_path = tempfile.mkstemp(suffix='.xlsx', dir=os.path.dirname(os.path.abspath(xlsx_path)))
+    try:
+        with os.fdopen(fd, 'wb') as handle, zipfile.ZipFile(handle, 'w', zipfile.ZIP_DEFLATED) as target_zip:
+            for name, data in parts.items():
+                target_zip.writestr(name, data)
+        os.replace(tmp_path, xlsx_path)
+    except BaseException:
+        os.unlink(tmp_path)
+        raise
 
 
 def _ra_sort_key(ra_code: str) -> tuple[int, str]:
