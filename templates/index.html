@@ -717,10 +717,14 @@
         statusPanel.classList.add("refreshing");
         downloadedMessageTimer = window.setTimeout(() => {
           downloadedMessageTimer = null;
-          statusMessage.textContent = single ? "Fitxer descarregat." : "Fitxers descarregats.";
+          // The page cannot tell where the browser puts the file: some save it
+          // to Downloads straight away, others first ask where to save it.
+          // The word joiner (\u2060) keeps "convertir-ne" from breaking at
+          // its hyphen.
+          statusMessage.textContent = "Conversió completada.";
           statusStage.textContent = single
-            ? "El trobaràs a la carpeta de baixades. Pots convertir-ne més quan vulguis."
-            : "Els trobaràs a la carpeta de baixades. Pots convertir-ne més quan vulguis.";
+            ? "El navegador el desarà a la carpeta de baixades o et preguntarà on desar-lo. Pots convertir-\u2060ne més quan vulguis."
+            : "El navegador els desarà a la carpeta de baixades o et preguntarà on desar-los. Pots convertir-\u2060ne més quan vulguis.";
           statusPanel.classList.remove("refreshing");
         }, 200);
       }

@@ -80,7 +80,7 @@ Full `Acta` exportat (dades d'exemple). Cada MP queda emmarcat amb una vora negr
 3. Un fil en segon pla processa la conversió.
 4. La UI consulta l'estat via API i mostra una barra de progrés.
 5. En èxit:
-   - la pàgina descarrega el fitxer i, uns segons després, confirma que s'ha descarregat
+   - la pàgina descarrega el fitxer i, uns segons després, confirma que la conversió ha acabat i indica on trobar el fitxer
    - el fitxer temporal es neteja després de servir-lo
 6. En error:
    - es conserva una còpia del fitxer font i qualsevol sortida parcial a `FAILURE_ROOT/<job_id>`

@@ -80,7 +80,7 @@ Exported `Acta` worksheet (sample data). Each MP is framed by a black border, th
 3. A background thread performs the conversion.
 4. The frontend polls the status API and updates the progress bar.
 5. On success:
-   - the page downloads the file and, a few seconds later, confirms it has been downloaded
+   - the page downloads the file and, a few seconds later, confirms the conversion has finished and says where to find the file
    - temporary files are deleted after the response is served
 6. On failure:
    - the source file and any partial output are retained in `FAILURE_ROOT/<job_id>`
