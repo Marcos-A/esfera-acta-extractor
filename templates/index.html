@@ -473,6 +473,36 @@
       let selectedFiles = [];
       let shouldResetSelectionOnNextPick = false;
 
+      // Remember the options between visits in this browser only. Storage can
+      // be unavailable (blocked cookies, some private modes); the options then
+      // just start unticked, as before.
+      const OPTIONS_STORAGE_KEY = "esfera2excel.options";
+      const rememberedOptions = ["include-summary-sheet", "blank-na"]
+        .map((id) => document.getElementById(id));
+
+      function readStoredOptions() {
+        try {
+          return JSON.parse(localStorage.getItem(OPTIONS_STORAGE_KEY)) || {};
+        } catch {
+          return {};
+        }
+      }
+
+      const storedOptions = readStoredOptions();
+      rememberedOptions.forEach((checkbox) => {
+        if (typeof storedOptions[checkbox.id] === "boolean") {
+          checkbox.checked = storedOptions[checkbox.id];
+        }
+        checkbox.addEventListener("change", () => {
+          const options = Object.fromEntries(rememberedOptions.map((box) => [box.id, box.checked]));
+          try {
+            localStorage.setItem(OPTIONS_STORAGE_KEY, JSON.stringify(options));
+          } catch {
+            // Not remembered this time; the conversion itself is unaffected.
+          }
+        });
+      });
+
       fileInput.addEventListener("click", () => {
         if (shouldResetSelectionOnNextPick) {
           resetSelectionState();
