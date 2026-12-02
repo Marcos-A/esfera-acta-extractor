@@ -28,7 +28,7 @@ The conversion pipeline reuses the original project logic to:
 - identify students, MP codes, RA, and EM grades
 - generate an Excel workbook matching the structure historically produced in `02_extracted_data`
 
-Literal `NA` values are kept as they appear in the acta. Ticking the “Deixa en blanc les qualificacions NA” option leaves those cells empty instead.
+Literal `NA` values are kept as they appear in the acta and shown in red text. Ticking the “Deixa en blanc les qualificacions NA” option leaves those cells empty instead.
 
 ## Screenshots
 

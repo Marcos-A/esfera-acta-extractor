@@ -28,7 +28,7 @@ La conversió reutilitza la lògica històrica del projecte per:
 - identificar alumnes, codis MP, RA i EM
 - generar un Excel amb l'estructura del directori `02_extracted_data`
 
-Els valors literals `NA` es conserven tal com surten a l'acta. Si es marca l'opció «Deixa en blanc les qualificacions NA», aquestes cel·les queden buides.
+Els valors literals `NA` es conserven tal com surten a l'acta i es mostren amb text vermell. Si es marca l'opció «Deixa en blanc les qualificacions NA», aquestes cel·les queden buides.
 
 ## Captures
 
