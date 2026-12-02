@@ -534,6 +534,17 @@ def _apply_conditional_formatting_to_sheet(
             range_ref,
             FormulaRule(formula=[orange_formula], fill=orange_fill, stopIfTrue=True),
         )
+        # NA keeps the light red fill of other non-numeric grades but also shows its
+        # text in red, so it must run before the generic fill rule stops evaluation.
+        ws.conditional_formatting.add(
+            range_ref,
+            FormulaRule(
+                formula=[f'TRIM({first_cell_ref})="NA"'],
+                fill=red_fill,
+                font=red_font,
+                stopIfTrue=True,
+            ),
+        )
         ws.conditional_formatting.add(
             range_ref,
             FormulaRule(formula=[red_fill_formula], fill=red_fill, stopIfTrue=True),

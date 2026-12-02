@@ -40,6 +40,24 @@ def test_export_excel_with_spacing_creates_expected_public_safe_workbook(tmp_pat
     assert len(worksheet.conditional_formatting) >= 7
 
 
+def test_export_excel_shows_na_grades_in_red_text(tmp_path: Path, export_case) -> None:
+    dataframe, mp_codes_with_em, mp_codes = export_case
+    output_path = tmp_path / "na-red.xlsx"
+
+    export_excel_with_spacing(dataframe, str(output_path), mp_codes_with_em, mp_codes)
+
+    worksheet = load_workbook(output_path).active
+    na_rules = [
+        rule
+        for cf_range in worksheet.conditional_formatting
+        if "H2" in cf_range.sqref
+        for rule in cf_range.rules
+        if rule.formula == ['TRIM(H2)="NA"']
+    ]
+    assert len(na_rules) == 1
+    assert na_rules[0].dxf.font.color.rgb.endswith("FF0000")
+
+
 def test_export_excel_with_spacing_can_blank_na_grades(tmp_path: Path, export_case) -> None:
     dataframe, mp_codes_with_em, mp_codes = export_case
     output_path = tmp_path / "blank-na.xlsx"
