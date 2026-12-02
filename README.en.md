@@ -20,7 +20,7 @@ The web app accepts:
 - multiple `.pdf` files selected at once and returns a single `.zip` containing one `.xlsx` per converted PDF
 - a `.zip` file containing multiple PDFs and returns a `.zip` containing one `.xlsx` per converted PDF
 
-Each `.xlsx` is named from the acta header (cycle, course, group and school year), e.g. `AG11 – Gestió Administrativa (àmbit jurídic) – 2n curs – grup 201 – 2026-27.xlsx`. Older actas only print the cycle code, so the cycle name comes from `src/data/cycle_names.json`. If the header cannot be read, the PDF's own name is used.
+Each `.xlsx` is named from the acta header (cycle, course, group and school year), e.g. `AG11 - Gestió Administrativa (àmbit jurídic) - 2n curs - grup 201 - 2026-27.xlsx`. Older actas only print the cycle code, so the cycle name comes from `src/data/cycle_names.json`. If the header cannot be read, the PDF's own name is used.
 
 The conversion pipeline reuses the original project logic to:
 

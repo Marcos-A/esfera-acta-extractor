@@ -3,7 +3,7 @@ Build a human-readable workbook name from an acta's first-page header.
 
 Esfer@ identifies a group with codes such as ``CFPM AG11201``, which few teachers can
 read at a glance, so exported workbooks are named like
-``AG11 – Gestió Administrativa (àmbit jurídic) – 2n curs – grup 201 – 2026-27``.
+``AG11 - Gestió Administrativa (àmbit jurídic) - 2n curs - grup 201 - 2026-27``.
 """
 
 from __future__ import annotations
@@ -55,4 +55,4 @@ def build_acta_display_name(first_page_text: str) -> str | None:
     year = _YEAR_PATTERN.search(first_page_text)
     if year:
         parts.append(f"{year.group('start')}-{year.group('end')}")
-    return " – ".join(parts)
+    return " - ".join(parts)

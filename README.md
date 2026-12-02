@@ -20,7 +20,7 @@ La web accepta:
 - diversos fitxers `.pdf` seleccionats alhora, i retorna un únic `.zip` amb un `.xlsx` per cada PDF convertit
 - un fitxer `.zip` amb diversos PDFs, i retorna un `.zip` amb un `.xlsx` per cada PDF convertit
 
-Cada `.xlsx` s'anomena a partir de la capçalera de l'acta (cicle, curs, grup i curs acadèmic), per exemple `AG11 – Gestió Administrativa (àmbit jurídic) – 2n curs – grup 201 – 2026-27.xlsx`. A les actes antigues, que només mostren el codi del cicle, el nom es pren de `src/data/cycle_names.json`. Si la capçalera no es pot llegir, es fa servir el nom del PDF.
+Cada `.xlsx` s'anomena a partir de la capçalera de l'acta (cicle, curs, grup i curs acadèmic), per exemple `AG11 - Gestió Administrativa (àmbit jurídic) - 2n curs - grup 201 - 2026-27.xlsx`. A les actes antigues, que només mostren el codi del cicle, el nom es pren de `src/data/cycle_names.json`. Si la capçalera no es pot llegir, es fa servir el nom del PDF.
 
 La conversió reutilitza la lògica històrica del projecte per:
 
