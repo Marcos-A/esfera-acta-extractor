@@ -97,7 +97,7 @@ Al full `Acta`, les columnes de cada MP (els seus RA, `CENTRE`/`EMPRESA` si n'hi
 Opcionalment, la web també pot afegir un segon full `Resum` dins del mateix `.xlsx`:
 
 - pestanya principal `Acta` amb l'exportació detallada
-- pestanya `Resum` amb els RA pendents agrupats per MP
+- pestanya `Resum` amb els RA pendents agrupats per MP; els RA amb `NA` a l'acta es mostren amb text vermell, encara que s'hagi marcat «Deixa en blanc els NA»
 - capçaleres amb estil específic per a lectura i seguiment manual
 - etiquetes de MP en format `Codi. Nom amigable` quan existeix correspondència a `src/data/mp_code_names.json`
 

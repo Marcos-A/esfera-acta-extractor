@@ -9,6 +9,8 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import PatternFill, Font, Border, Side, Alignment
 from openpyxl.formatting.rule import FormulaRule
@@ -210,35 +212,63 @@ def _append_pending_ra_summary_sheet(
     detailed_df: pd.DataFrame,
 ) -> None:
     """Append a teacher-facing worksheet listing pending RAs by student."""
-    summary_df = build_pending_ra_summary_dataframe(detailed_df)
+    pending_rows = _collect_pending_ras(detailed_df)
+    summary_df = _pending_ra_summary_dataframe(detailed_df, pending_rows)
     summary_df.to_excel(writer, index=False, sheet_name='Resum')
     ws = writer.sheets['Resum']
+    # RAs graded NA in the acta are written as red runs inside the RA PENDENTS cell.
+    for row_idx, pending_by_mp in enumerate(pending_rows, start=2):
+        rich_text = _format_pending_ra_rich_text(pending_by_mp)
+        if rich_text is not None:
+            ws.cell(row=row_idx, column=3).value = rich_text
     _apply_pending_ra_summary_formatting(ws, len(summary_df))
 
 
 def build_pending_ra_summary_dataframe(detailed_df: pd.DataFrame) -> pd.DataFrame:
     """Summarize RA rows that still need follow-up into one text block per student."""
-    summary_rows: list[dict[str, object]] = []
-    columns = detailed_df.columns.tolist()
-    for row_number, row in enumerate(detailed_df.to_dict('records'), start=1):
-        pending_by_mp: dict[str, list[str]] = {}
-        for column_name in columns:
-            if column_name == 'estudiant' or not column_name.endswith('RA'):
-                continue
-            if not _is_pending_ra_grade(row.get(column_name)):
+    return _pending_ra_summary_dataframe(detailed_df, _collect_pending_ras(detailed_df))
+
+
+# Per student: MP code -> list of (RA code, graded NA in the acta).
+PendingRas = dict[str, list[tuple[str, bool]]]
+
+
+def _collect_pending_ras(detailed_df: pd.DataFrame) -> list[PendingRas]:
+    """List each student's pending RAs grouped by MP, flagging those graded NA."""
+    ra_columns = [
+        column_name for column_name in detailed_df.columns
+        if column_name != 'estudiant' and column_name.endswith('RA')
+    ]
+    pending_rows: list[PendingRas] = []
+    for row in detailed_df.to_dict('records'):
+        pending_by_mp: PendingRas = {}
+        for column_name in ra_columns:
+            value = row.get(column_name)
+            if not _is_pending_ra_grade(value):
                 continue
             mp_code, ra_code = _split_ra_code(column_name)
-            pending_by_mp.setdefault(mp_code, []).append(ra_code)
+            is_na = isinstance(value, str) and value.strip().upper() == 'NA'
+            pending_by_mp.setdefault(mp_code, []).append((ra_code, is_na))
+        pending_rows.append(pending_by_mp)
+    return pending_rows
 
-        summary_rows.append(
-            {
-                '#': row_number,
-                'ESTUDIANT': row.get('estudiant', ''),
-                'RA PENDENTS': _format_pending_ra_groups(pending_by_mp),
-                'OBSERVACIONS': '',
-            }
+
+def _pending_ra_summary_dataframe(
+    detailed_df: pd.DataFrame,
+    pending_rows: list[PendingRas],
+) -> pd.DataFrame:
+    summary_rows = [
+        {
+            '#': row_number,
+            'ESTUDIANT': student,
+            'RA PENDENTS': _format_pending_ra_groups(pending_by_mp),
+            'OBSERVACIONS': '',
+        }
+        for row_number, (student, pending_by_mp) in enumerate(
+            zip(detailed_df.get('estudiant', [''] * len(pending_rows)), pending_rows),
+            start=1,
         )
-
+    ]
     return pd.DataFrame(summary_rows, columns=['#', 'ESTUDIANT', 'RA PENDENTS', 'OBSERVACIONS'])
 
 
@@ -268,14 +298,47 @@ def _split_ra_code(ra_code: str) -> tuple[str, str]:
 
 
 
-def _format_pending_ra_groups(pending_by_mp: dict[str, list[str]]) -> str:
+def _pending_ra_sections(pending_by_mp: PendingRas) -> list[tuple[str, list[tuple[str, bool]]]]:
+    """Order MPs by code and their RAs numerically, with RA codes in display form."""
+    return [
+        (
+            _format_mp_display_name(mp_code),
+            [
+                (_format_ra_display_code(ra_code), is_na)
+                for ra_code, is_na in sorted(pending_by_mp[mp_code], key=lambda item: _ra_sort_key(item[0]))
+            ],
+        )
+        for mp_code in sorted(pending_by_mp)
+    ]
+
+
+def _format_pending_ra_groups(pending_by_mp: PendingRas) -> str:
     """Format grouped pending RAs as a multiline checklist per MP code."""
-    sections: list[str] = []
-    for mp_code in sorted(pending_by_mp):
-        ra_codes = sorted(pending_by_mp[mp_code], key=_ra_sort_key)
-        lines = "\n".join(f'- {_format_ra_display_code(ra_code)}' for ra_code in ra_codes)
-        sections.append(f'{_format_mp_display_name(mp_code)}:\n{lines}')
-    return "\n\n".join(sections)
+    return "\n\n".join(
+        f'{mp_label}:\n' + "\n".join(f'- {ra_label}' for ra_label, _ in ras)
+        for mp_label, ras in _pending_ra_sections(pending_by_mp)
+    )
+
+
+def _format_pending_ra_rich_text(pending_by_mp: PendingRas) -> Optional[CellRichText]:
+    """Same text as _format_pending_ra_groups, with RAs graded NA in red; None if there are none."""
+    if not any(is_na for ras in pending_by_mp.values() for _, is_na in ras):
+        return None
+    red_font = InlineFont(rFont=WORKBOOK_FONT, sz=11, color='FFFF0000')
+    parts: list[object] = []
+    plain = ''
+    for section_idx, (mp_label, ras) in enumerate(_pending_ra_sections(pending_by_mp)):
+        plain += ('\n\n' if section_idx else '') + f'{mp_label}:'
+        for ra_label, is_na in ras:
+            line = f'- {ra_label}'
+            if is_na:
+                parts.extend([plain + '\n', TextBlock(red_font, line)])
+                plain = ''
+            else:
+                plain += f'\n{line}'
+    if plain:
+        parts.append(plain)
+    return CellRichText(*parts)
 
 
 def _ra_sort_key(ra_code: str) -> tuple[int, str]:

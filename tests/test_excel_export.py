@@ -191,3 +191,37 @@ def test_student_column_width_fits_longest_name(tmp_path: Path) -> None:
     assert long_width > short_width
     # Wider letters need more room than the same number of narrow ones.
     assert _fit_bold_column_width(["MMMMMMMMMM"]) > _fit_bold_column_width(["iiiiiiiiii"])
+
+
+def test_pending_ra_summary_shows_na_ras_in_red_text(tmp_path: Path) -> None:
+    dataframe = __import__("pandas").DataFrame([
+        {
+            "estudiant": "Alice Example",
+            "MP01_CF01_1RA": "NA",
+            "MP01_CF01_2RA": "PDT",
+            "MP01_CF01_3RA": " na ",
+            "MP02_CF02_1RA": 3,
+        },
+        {"estudiant": "Bob Example", "MP01_CF01_1RA": "PDT", "MP01_CF01_2RA": 7, "MP01_CF01_3RA": 7, "MP02_CF02_1RA": 6},
+    ])
+    output_path = tmp_path / "na-summary.xlsx"
+
+    export_excel_with_spacing(
+        dataframe,
+        str(output_path),
+        mp_codes_with_em=[],
+        mp_codes=["MP01", "MP02"],
+        include_summary_sheet=True,
+        blank_na=True,
+    )
+
+    summary = load_workbook(output_path, rich_text=True)["Resum"]
+    rich = summary["C2"].value
+    assert str(rich) == "MP01:\n- RA1\n- RA2\n- RA3\n\nMP02:\n- RA1"
+    red_runs = [
+        block.text for block in rich
+        if not isinstance(block, str) and block.font.color is not None and block.font.color.rgb.endswith("FF0000")
+    ]
+    assert red_runs == ["- RA1", "- RA3"]
+    assert summary["C3"].value == "MP01:\n- RA1"
+    assert summary.row_dimensions[2].height == 16 * 7 + 8

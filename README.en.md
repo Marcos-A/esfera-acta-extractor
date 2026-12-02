@@ -97,7 +97,7 @@ In the `Acta` worksheet, each MP's columns (its RAs, `CENTRE`/`EMPRESA` when pre
 Optionally, the web app can also append a second `Resum` worksheet inside the same `.xlsx` file:
 
 - main `Acta` worksheet with the detailed export
-- `Resum` worksheet with pending RAs grouped by MP
+- `Resum` worksheet with pending RAs grouped by MP; RAs graded `NA` in the acta are shown in red text, even when “Deixa en blanc els NA” is ticked
 - dedicated header styling for quick manual follow-up
 - MP labels in `Code. Friendly name` format when a match exists in `src/data/mp_code_names.json`
 
